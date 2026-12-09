@@ -51,10 +51,11 @@
 - **Đổi tên** (2026-12-10): Clean Before Send, `cleanbeforesend.com`, repo `Khang68951/Clean-Before-Send`.
 
 ## Đang làm
+- **Đã deploy** (2026-12-10): `https://cleanbeforesend.com` trên Cloudflare Pages (project `clean-before-send`, tự deploy khi push `main`). `verify:deploy`: All checks passed (kể cả `www` → 301 về tên miền chính).
 - Phase 4–5 — chờ người dùng deploy và đăng ký AdSense (xem dưới).
 
 ## Chờ người dùng
-1. **Deploy** theo `docs/launch-checklist.md` mục 2–7 (tên miền `cleanbeforesend.com` đã mua, đã dùng nameserver Cloudflare): tạo dự án Cloudflare Pages từ repo `Clean-Before-Send` (không cần biến môi trường), gắn tên miền + chuyển `www`, tắt Web Analytics/Rocket Loader/Email Obfuscation, chạy `npm run verify:deploy`, xác minh Search Console + Bing và gửi sitemap. Gửi lại tên miền và kết quả verify.
+1. **Search Console + Bing** theo `docs/launch-checklist.md` mục 6–7: xác minh `cleanbeforesend.com`, gửi `sitemap.xml`.
 2. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
 3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
 4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.

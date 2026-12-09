@@ -14,7 +14,7 @@ Nếu mua ở nơi khác Cloudflare: thêm site vào Cloudflare (*Add a domain*)
 
 **Xong khi:** tên miền hiện trong danh sách *Websites* của Cloudflare với trạng thái *Active*.
 
-## 2. Tạo dự án Cloudflare Pages từ repo GitHub
+## 2. Tạo dự án Cloudflare Pages từ repo GitHub ✅
 
 1. dash.cloudflare.com → *Workers & Pages* → *Create* → tab *Pages* → *Connect to Git* (hoặc *Import an existing Git repository*).
 2. Cho Cloudflare truy cập GitHub, **chỉ chọn repo `Clean-Before-Send`** (không cần cấp quyền mọi repo).
@@ -30,7 +30,7 @@ Nếu mua ở nơi khác Cloudflare: thêm site vào Cloudflare (*Add a domain*)
 
 **Xong khi:** mở được địa chỉ `https://<ten-du-an>.pages.dev` và thấy trang chủ.
 
-## 3. Gắn tên miền
+## 3. Gắn tên miền ✅
 
 1. Trong dự án Pages → *Custom domains* → *Set up a custom domain* → nhập `cleanbeforesend.com` → làm theo hướng dẫn.
 2. Làm thêm một lần nữa với `www.cleanbeforesend.com`.
@@ -39,7 +39,7 @@ Nếu mua ở nơi khác Cloudflare: thêm site vào Cloudflare (*Add a domain*)
 
 **Xong khi:** gõ `http://www.cleanbeforesend.com/about` thì trình duyệt tự về `https://cleanbeforesend.com/about`.
 
-## 4. Tắt các thứ Cloudflare tự chèn vào trang
+## 4. Tắt các thứ Cloudflare tự chèn vào trang ✅
 
 Trang có chính sách bảo mật chặt (CSP). Cloudflare chèn script thì script đó bị chặn, và nếu là analytics thì trái với trang `/privacy` (ghi là không có analytics).
 
@@ -51,7 +51,7 @@ Trang có chính sách bảo mật chặt (CSP). Cloudflare chèn script thì sc
 
 **Xong khi:** bước 5 báo PASS ở dòng "No injected or third-party scripts".
 
-## 5. Chạy kiểm tra sau deploy
+## 5. Chạy kiểm tra sau deploy ✅
 
 Trên máy bạn, trong thư mục dự án:
 
