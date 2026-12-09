@@ -11,15 +11,13 @@
   - Test: 63 Vitest (mỗi kiểm tra có test phát hiện + test không báo nhầm), 9 Playwright (luồng PDF/Word, kiểm tra lại bản sạch, offline, riêng tư, bàn phím). 31 fixture tạo bằng `npm run fixtures`.
   - Lighthouse mobile: performance 99–100, a11y/best-practices/SEO 100; LCP ~0,9 s, CLS 0, TBT ≤ 97 ms. (INP thật cần đo bằng `web-vitals` sau khi ra mắt.)
 
+- **Bảo trì** (2026-12-09): Node 22.23.5, Astro 7.4.14, @lhci/cli 0.16.1; hết cảnh báo bảo mật của Astro. Repo: github.com/Khang68951/Pre-send-Check.
+
 ## Đang làm
-- Chưa bắt đầu Phase 2.
+- Phase 2: bắt đầu với Excel.
 
 ## Chờ người dùng
-1. **Nâng Node lên ≥ 22.23.4 (khuyên dùng Node 24 LTS)** để mình nâng Astro lên ≥ 7.4.7 và hết cảnh báo bảo mật. Ví dụ: `winget upgrade OpenJS.NodeJS.LTS`.
-2. **Plugin Claude Code** (tùy chọn, cần gõ trong phiên Claude):
-   - `/plugin marketplace add AgriciDaniel/claude-seo` rồi `/plugin install claude-seo@agricidaniel-claude-seo`. Lưu ý: plugin này thêm hook chạy Python mỗi lần đọc/sửa file và audit đầy đủ gửi request ra ngoài. Đã đọc repo (commit `b209a09`).
-   - `modern-web-guidance` đã có sẵn dạng skill dự án, không cần cài plugin.
-3. Tạo repo GitHub và push để CI chạy (CI chưa chạy lần nào trên GitHub).
+- Không có. (Đã nâng Node 22.23.5 + Astro 7.4.14, đã push lên GitHub, plugin `seo-audit` đã cài.)
 
 ## Việc tiếp theo
 - Phase 2 (`PLAN.md` mục 4): Excel, PowerPoint, ảnh (EXIF/GPS), quét bí mật trong văn bản, hồ sơ theo nghề. Mỗi định dạng ≥ 5 fixture lỗi + 3 fixture sạch.

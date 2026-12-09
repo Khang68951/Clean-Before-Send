@@ -4,7 +4,7 @@ Free browser tool: drop a file, see what it leaks (hidden text, metadata, tracke
 
 ## Develop
 
-Requires Node ≥ 22.12.
+Requires Node ≥ 22.23.4.
 
 ```bash
 npm install
