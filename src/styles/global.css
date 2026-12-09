@@ -15,6 +15,7 @@
   --focus: #1a56db;
   --radius: 6px;
   --measure: 46rem;
+  --page: 72rem;
   color-scheme: light;
   accent-color: var(--go);
 }
@@ -34,12 +35,16 @@ body { margin: 0; }
 /* Author display rules must never beat the hidden attribute. */
 [hidden] { display: none !important; }
 
-.wrap { max-width: var(--measure); margin-inline: auto; padding-inline: 1.25rem; }
+.wrap { max-inline-size: var(--page); margin-inline: auto; padding-inline: 1.25rem; }
+/* Reading pages (about, privacy…): one comfortable column, centred. content-box keeps the padding outside the measure. */
+.wrap.narrow { max-inline-size: var(--measure); box-sizing: content-box; }
 
 h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
 h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); margin: 0 0 0.5rem; }
 h2 { font-size: 1.375rem; margin: 2rem 0 0.75rem; }
 h3 { font-size: 1.0625rem; margin: 0 0 0.25rem; }
+h1, h2 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
 
 a { color: var(--focus); text-underline-offset: 0.15em; }
 
@@ -74,6 +79,25 @@ a { color: var(--focus); text-underline-offset: 0.15em; }
 .faq summary { cursor: pointer; font-weight: 700; }
 .faq details p { margin: 0.5rem 0 0; }
 .related { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+
+/* Cards: as many columns as fit, at least 16rem each; one column on phones. */
+.cards {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem;
+}
+.cards > li {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); padding: 1rem 1.1rem;
+}
+.cards > li > strong:first-child { display: block; margin-block-end: 0.25rem; }
+
+/* Task pages: article on the left, related tools on the right; stacks on narrow screens. */
+.columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 3rem; margin-block-start: 1rem; }
+.columns-main { flex: 3 1 32rem; min-inline-size: 0; max-inline-size: var(--measure); }
+.columns-side { flex: 1 1 16rem; min-inline-size: 0; }
+@media (min-width: 50rem) {
+  .columns-side { position: sticky; inset-block-start: 1.5rem; }
+}
 .related a { font-weight: 700; }
 .related p { margin: 0.15rem 0 0; color: var(--ink-soft); }
 .sources { font-size: 0.9375rem; color: var(--ink-soft); }
@@ -97,8 +121,9 @@ main { padding-block: 2rem 1rem; }
   clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; position: absolute; white-space: nowrap;
 }
 
-.prose p, .prose li { max-width: 68ch; }
-.prose ol, .prose ul { padding-left: 1.25rem; }
+/* Zero specificity, so components such as .cards can restyle lists inside .prose without overrides. */
+:where(.prose) :where(p, li) { max-width: 68ch; }
+:where(.prose) :where(ol, ul) { padding-left: 1.25rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

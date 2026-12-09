@@ -143,6 +143,8 @@ test('Keyboard: the file picker is reachable and has a visible focus style', asy
   await expect(page.locator('.skip-link')).toBeInViewport();
   await page.keyboard.press('Tab'); // brand
   await page.keyboard.press('Tab'); // nav link
+  // On wide screens the intro's "Check this yourself" link comes before the tool (it is hidden on phones).
+  if (await page.locator('.trust a').isVisible()) await page.keyboard.press('Tab');
   await page.keyboard.press('Tab'); // "Where is this file going?"
   await expect(page.locator('[data-profile]')).toBeFocused();
   await page.keyboard.press('Tab'); // file input

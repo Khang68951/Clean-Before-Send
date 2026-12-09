@@ -1,0 +1,66 @@
+---
+/**
+ * Top of the home page and task pages: the intro on the left, the tool on the right.
+ * On narrow screens the two wrap into one column (intro first, then the tool).
+ * Slot "before": content above the heading (breadcrumbs on task pages).
+ */
+import Tool from './Tool.astro';
+import type { ProfileId } from '../engine/profiles';
+
+interface Props {
+  h1: string;
+  lede: string;
+  hint?: string;
+  profile?: ProfileId;
+  paste?: boolean;
+}
+const { h1, lede, hint, profile, paste } = Astro.props;
+---
+<div class="hero">
+  <div class="hero-intro">
+    <slot name="before" />
+    <h1>{h1}</h1>
+    <p class="lede">{lede}</p>
+    <div class="trust">
+      <ul>
+        <li>Runs in your browser. Nothing is uploaded.</li>
+        <li>Free. No account needed.</li>
+        <li>Clear rules, not AI guesses.</li>
+      </ul>
+      <p><a href="/how-it-works">Check this yourself</a></p>
+    </div>
+  </div>
+  <div class="hero-tool">
+    <Tool hint={hint} profile={profile} paste={paste} />
+  </div>
+</div>
+
+<style>
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.5rem 3rem;
+  }
+  /* The intro takes about a third, the tool about two thirds; below ~50rem they stack. */
+  .hero-intro { flex: 1 1 18rem; }
+  .hero-tool { flex: 2 1 28rem; min-inline-size: 0; }
+
+  /* Phones: keep the tool on the first screen; the tool already says the file stays on the device. */
+  @media (width < 50rem) {
+    .trust { display: none; }
+  }
+  .trust ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .trust li { padding-inline-start: 1.6rem; position: relative; }
+  .trust li::before {
+    content: "✓"; position: absolute; inset-inline-start: 0;
+    color: var(--go); font-weight: 700;
+  }
+  .trust p { margin: 0.75rem 0 0; }
+
+  @media (min-width: 50rem) {
+    /* Keep the intro in view while a long report scrolls past on the right. */
+    .hero-intro { position: sticky; inset-block-start: 1.5rem; }
+    .hero-tool { padding-block-start: 0.25rem; }
+  }
+</style>

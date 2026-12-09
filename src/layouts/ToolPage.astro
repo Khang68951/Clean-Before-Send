@@ -5,7 +5,7 @@ import AdSlot from '../components/AdSlot.astro';
  * Slots: "why" (examples with sources) and "steps" (an ordered list).
  */
 import Base from './Base.astro';
-import Tool from '../components/Tool.astro';
+import Hero from '../components/Hero.astro';
 import { AUTHOR_NAME, CONTENT_UPDATED, SITE_NAME, TOOL_PAGES, toolPage } from '../data/site';
 
 export interface Faq {
@@ -52,43 +52,46 @@ const jsonLd = [
   },
 ];
 ---
-<Base title={title} description={description} jsonLd={jsonLd}>
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <ol>
-      <li><a href="/">{SITE_NAME}</a></li>
-      <li aria-current="page">{page.name}</li>
-    </ol>
-  </nav>
-  <h1>{h1}</h1>
-  <p class="lede">{lede}</p>
-  <Tool hint={hint} profile={page.profile} paste={paste} />
+<Base title={title} description={description} jsonLd={jsonLd} wide>
+  <Hero h1={h1} lede={lede} hint={hint} profile={page.profile} paste={paste}>
+    <nav class="breadcrumbs" aria-label="Breadcrumb" slot="before">
+      <ol>
+        <li><a href="/">{SITE_NAME}</a></li>
+        <li aria-current="page">{page.name}</li>
+      </ol>
+    </nav>
+  </Hero>
 
-  <div class="prose">
-    <h2>Why this matters</h2>
-    <slot name="why" />
+  <div class="columns">
+    <div class="prose columns-main">
+      <h2>Why this matters</h2>
+      <slot name="why" />
 
-    <h2>How to do it</h2>
-    <slot name="steps" />
+      <h2>How to do it</h2>
+      <slot name="steps" />
 
-    <h2>Questions</h2>
-    <div class="faq">
-      {faq.map((f) => (
-        <details>
-          <summary>{f.q}</summary>
-          <p>{f.a}</p>
-        </details>
-      ))}
+      <h2>Questions</h2>
+      <div class="faq">
+        {faq.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+
+      <AdSlot place="content" />
+
+      <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time> · Written by {AUTHOR_NAME}</p>
     </div>
 
-    <h2>Related tools</h2>
-    <ul class="related">
-      {relatedPages.map((t) => (
-        <li><a href={`/${t.slug}`}>{t.name}</a><p>{t.blurb}</p></li>
-      ))}
-    </ul>
-
-    <AdSlot place="content" />
-
-    <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time> · Written by {AUTHOR_NAME}</p>
+    <aside class="columns-side" aria-labelledby="related-heading">
+      <h2 id="related-heading">Related tools</h2>
+      <ul class="related">
+        {relatedPages.map((t) => (
+          <li><a href={`/${t.slug}`}>{t.name}</a><p>{t.blurb}</p></li>
+        ))}
+      </ul>
+    </aside>
   </div>
 </Base>

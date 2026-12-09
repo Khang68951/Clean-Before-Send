@@ -9,8 +9,10 @@ interface Props {
   /** Structured data objects, combined into one @graph. */
   jsonLd?: Record<string, unknown>[];
   noindex?: boolean;
+  /** Use the full page width (home and task pages). Other pages keep a narrow reading column. */
+  wide?: boolean;
 }
-const { title, description, jsonLd = [], noindex = false } = Astro.props;
+const { title, description, jsonLd = [], noindex = false, wide = false } = Astro.props;
 // Canonical URLs never end in "/" (except the home page), matching trailingSlash: 'never'.
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1').replace(/(.)\/$/, '$1') || '/';
 const canonical = new URL(path, Astro.site).href;
@@ -51,7 +53,7 @@ const graph = jsonLd.length ? JSON.stringify({ '@context': 'https://schema.org',
         </nav>
       </div>
     </header>
-    <main class="wrap" id="main">
+    <main class:list={["wrap", { narrow: !wide }]} id="main">
       <slot />
     </main>
     <footer class="site-footer">
