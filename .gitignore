@@ -1,0 +1,10 @@
+dist/
+.astro/
+node_modules/
+.env
+.env.*
+.lighthouseci/
+test-results/
+playwright-report/
+.DS_Store
+.claude/settings.local.json
