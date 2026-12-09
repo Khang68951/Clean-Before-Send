@@ -39,6 +39,9 @@ async function withSiteHeaders(context: BrowserContext): Promise<void> {
   });
 }
 
+// Requests still in flight when a test ends must not fail the run.
+test.afterEach(async ({ context }) => { await context.unrouteAll({ behavior: 'ignoreErrors' }); });
+
 function watchViolations(page: Page): string[] {
   const seen: string[] = [];
   const keep = (text: string) => { if (/Content Security Policy|Refused to/i.test(text)) seen.push(text); };
