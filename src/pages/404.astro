@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { TOOL_PAGES } from '../data/site';
+---
+<Base title="Page not found | Pre-send Check" description="This page does not exist." noindex>
+  <div class="prose">
+    <h1>Page not found</h1>
+    <p>This page does not exist. Try one of these:</p>
+    <ul>
+      <li><a href="/">Check any file</a></li>
+      {TOOL_PAGES.map((t) => <li><a href={`/${t.slug}`}>{t.name}</a></li>)}
+    </ul>
+  </div>
+</Base>

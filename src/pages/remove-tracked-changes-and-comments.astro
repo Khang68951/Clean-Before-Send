@@ -1,0 +1,58 @@
+---
+import ToolPage from '../layouts/ToolPage.astro';
+
+const faq = [
+  {
+    q: 'Does the clean copy accept my tracked changes?',
+    a: 'Only if you choose "Accept all and clean". By default the changes stay and you get a warning, because accepting them changes your text.',
+  },
+  {
+    q: 'If I turn off "Track Changes", are the old edits gone?',
+    a: 'No. Turning it off only stops new edits from being tracked. Edits already in the file stay until you accept or reject them.',
+  },
+  {
+    q: 'Is my file uploaded?',
+    a: 'No. Your browser reads the file on your own device. Nothing is sent to us or anyone else.',
+  },
+  {
+    q: 'What else does the clean copy remove?',
+    a: 'Comments, the names of people who commented, author and company names, the template path, editing time and links to files on your computer.',
+  },
+  {
+    q: 'Does it remove hidden or white text?',
+    a: 'No. It finds them and tells you how to delete them in Word, because deleting text automatically could break your document.',
+  },
+  {
+    q: 'Can I do this in Word instead?',
+    a: 'Yes. In Word, go to File > Info > Check for Issues > Inspect Document. Our checker shows you what is there first, and also finds things like links to files on your computer.',
+  },
+];
+---
+<ToolPage
+  slug="remove-tracked-changes-and-comments"
+  title="Remove Tracked Changes and Comments from Word"
+  description="Find tracked changes, comments, hidden text and author names in a Word file, then download a clean copy. Runs in your browser. Your file is never uploaded."
+  h1="Remove tracked changes and comments from a Word file"
+  lede="Deleted words, comments and reviewer names stay inside a Word file until you remove them. Check your file before you send it."
+  hint="Word file (.docx)"
+  faq={faq}
+  related={['check-pdf-redaction', 'remove-pdf-metadata', 'find-hidden-sheets-excel', 'scan-text-for-secrets']}
+>
+  <Fragment slot="why">
+    <p>Word keeps a record of every tracked edit and comment. If you hide the markup or turn tracking off, the record stays in the file. Anyone can show it with one click.</p>
+    <ul>
+      <li>In 2003, the UK government posted a Word version of its Iraq dossier. The file's hidden edit history held the names of four people who had worked on it (<a href="https://www.oreilly.com/library/view/internet-forensics/059610006X/ch08s02.html">O'Reilly, Internet Forensics</a>).</li>
+      <li>Microsoft lists comments, revisions, document properties and hidden text among the hidden data that Word files can carry (<a href="https://support.microsoft.com/en-us/office/remove-hidden-data-and-personal-information-by-inspecting-documents-presentations-or-workbooks-356b7b5d-77af-44fe-a07f-9aa4d085966f">Microsoft Support</a>).</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="steps">
+    <ol>
+      <li>Drop your .docx file into the box above.</li>
+      <li>Read the report. Tracked changes and comments show who made them. Deleted text is shown shortened, so you can recognise it.</li>
+      <li>If there are tracked changes, choose what the clean copy should do: <strong>Keep and just warn</strong>, or <strong>Accept all and clean</strong>.</li>
+      <li>Click <strong>Download clean copy</strong>. Comments and personal details are removed.</li>
+      <li>Fix anything the report says to fix by hand, such as hidden text. Then drop the file in again to check.</li>
+    </ol>
+  </Fragment>
+</ToolPage>

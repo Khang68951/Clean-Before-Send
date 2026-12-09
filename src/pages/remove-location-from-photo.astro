@@ -1,0 +1,57 @@
+---
+import ToolPage from '../layouts/ToolPage.astro';
+
+const faq = [
+  {
+    q: 'Is my photo uploaded?',
+    a: 'No. Your browser reads the picture on your own device. Nothing is sent to us or anyone else.',
+  },
+  {
+    q: 'Does the clean copy lose quality?',
+    a: 'No. We do not save the picture again. We copy the image data as it is and leave out the location, camera and other details.',
+  },
+  {
+    q: 'Will the photo still be the right way up?',
+    a: 'Yes. We keep the one setting that says which way up the photo is, and nothing else.',
+  },
+  {
+    q: 'Do social media sites remove location data?',
+    a: 'Some sites remove it when you post. Email, file-sharing links and chat apps that send the original file may keep it. Check before you send.',
+  },
+  {
+    q: 'Can I clean HEIC photos from an iPhone?',
+    a: 'We can check them, but most browsers cannot open HEIC files to make a clean copy. On iPhone, tap Options when you share and turn off Location, or export the photo as JPEG.',
+  },
+  {
+    q: 'What else can a photo give away?',
+    a: 'The camera or phone model and its serial number, the owner\'s name, the date and time, a small preview from before you cropped it, and text notes. What the picture shows, such as a street sign, is something only you can check.',
+  },
+];
+---
+<ToolPage
+  slug="remove-location-from-photo"
+  title="Remove GPS Location and Camera Data from a Photo"
+  description="See if your photo shows where it was taken, then download a copy without GPS, camera and owner details. Same quality. Free, and your photo is never uploaded."
+  h1="Remove location and camera data from a photo"
+  lede="Phones can save the exact place a photo was taken inside the file. Check your picture and download a copy without the location, at the same quality."
+  hint="JPEG, PNG, WebP or HEIC picture"
+  faq={faq}
+  related={['remove-pdf-metadata', 'scan-text-for-secrets', 'check-pdf-redaction', 'remove-tracked-changes-and-comments']}
+>
+  <Fragment slot="why">
+    <p>Phone cameras can save GPS coordinates in every photo. Anyone who gets the original file can paste the numbers into a map and see where it was taken, for example your home.</p>
+    <ul>
+      <li>In December 2012, a magazine posted a photo of John McAfee while he was hiding from police. The photo still held GPS coordinates, which showed he was in Guatemala (<a href="https://www.npr.org/sections/thetwo-way/2012/12/04/166487197/betrayed-by-metadata-john-mcafee-admits-hes-really-in-guatemala">NPR</a>).</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="steps">
+    <ol>
+      <li>Drop your photo into the box above.</li>
+      <li>Look for <strong>The place where the photo was taken</strong>. We show the position rounded to about 1 km, so this page does not repeat the exact spot.</li>
+      <li>Check the other details: camera serial number, owner name, preview picture and text notes.</li>
+      <li>Click <strong>Download clean copy</strong>. You get the same picture without these details.</li>
+      <li>Drop the clean copy in again to confirm, then share it.</li>
+    </ol>
+  </Fragment>
+</ToolPage>

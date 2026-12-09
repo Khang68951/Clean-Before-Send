@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import { CONTENT_UPDATED, SITE_NAME } from '../data/site';
+---
+<Base
+  title="Privacy | Pre-send Check"
+  description="Pre-send Check never receives your files. Here is exactly what is and is not collected when you use the site."
+>
+  <div class="prose">
+    <h1>Privacy</h1>
+    <p class="lede">Short version: your files, their names and the results never leave your device.</p>
+
+    <h2>Your files</h2>
+    <ul>
+      <li>Files you check, and text you paste, are read by your own browser. They are not sent to us or to anyone else.</li>
+      <li>The file name and the report are not sent anywhere either. Clean copies and reports are made on your device and saved by your browser.</li>
+      <li>Nothing is stored after you close or reload the page.</li>
+    </ul>
+    <p>You can <a href="/how-it-works">check this yourself</a> with your browser's Network tab, or by going offline.</p>
+
+    <h2>What the site itself loads</h2>
+    <p>The page loads its own code and font files from this site. It does not load analytics, tracking scripts or ads, and it does not set cookies.</p>
+
+    <h2>Server logs</h2>
+    <p>Like any website, the company that hosts {SITE_NAME} may keep basic logs of page requests, such as the IP address, the page and the browser type, to keep the site running and safe. These logs never contain your files, because your files are never sent.</p>
+
+    <h2>Changes</h2>
+    <p>If this changes, for example if we add ads, we will update this page first and show the date below.</p>
+
+    <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{CONTENT_UPDATED}</time></p>
+  </div>
+</Base>

@@ -329,6 +329,18 @@ export function startTool(root: HTMLElement): void {
     input.focus();
   });
 
+  // Pasted text is checked the same way as a text file. It stays in this page and the worker.
+  const pasteInput = root.querySelector<HTMLTextAreaElement>('[data-paste-input]');
+  root.querySelector<HTMLButtonElement>('[data-paste-check]')?.addEventListener('click', () => {
+    const text = pasteInput?.value ?? '';
+    if (!text.trim()) {
+      showError('Paste some text into the box first.');
+      pasteInput?.focus();
+      return;
+    }
+    void handleFile(new File([text], 'pasted-text.txt', { type: 'text/plain' }));
+  });
+
   // Changing where the file is going re-rates the findings. The file is not checked again.
   profileSelect.addEventListener('change', async () => {
     profileHelp.textContent = profileById(profileSelect.value).focus;

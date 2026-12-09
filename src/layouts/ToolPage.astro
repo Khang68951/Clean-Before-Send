@@ -1,0 +1,91 @@
+---
+/**
+ * A task page: the tool first, then why it matters, steps, FAQ and related tools.
+ * Slots: "why" (examples with sources) and "steps" (an ordered list).
+ */
+import Base from './Base.astro';
+import Tool from '../components/Tool.astro';
+import { AUTHOR_NAME, CONTENT_UPDATED, SITE_NAME, TOOL_PAGES, toolPage } from '../data/site';
+
+export interface Faq {
+  q: string;
+  a: string;
+}
+
+interface Props {
+  slug: string;
+  title: string;
+  description: string;
+  h1: string;
+  lede: string;
+  hint: string;
+  faq: Faq[];
+  /** Slugs of related task pages (3-5). */
+  related: string[];
+  paste?: boolean;
+}
+const { slug, title, description, h1, lede, hint, faq, related, paste = false } = Astro.props;
+const page = toolPage(slug);
+const home = new URL('/', Astro.site).href;
+const url = new URL(`/${slug}`, Astro.site).href;
+const relatedPages = related.map((s) => TOOL_PAGES.find((t) => t.slug === s)).filter((t) => t !== undefined);
+
+const jsonLd = [
+  {
+    '@type': 'WebApplication',
+    name: `${SITE_NAME}: ${page.name}`,
+    url,
+    description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (runs in a web browser)',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE_NAME, item: home },
+      { '@type': 'ListItem', position: 2, name: page.name, item: url },
+    ],
+  },
+];
+---
+<Base title={title} description={description} jsonLd={jsonLd}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">{SITE_NAME}</a></li>
+      <li aria-current="page">{page.name}</li>
+    </ol>
+  </nav>
+  <h1>{h1}</h1>
+  <p class="lede">{lede}</p>
+  <Tool hint={hint} profile={page.profile} paste={paste} />
+
+  <div class="prose">
+    <h2>Why this matters</h2>
+    <slot name="why" />
+
+    <h2>How to do it</h2>
+    <slot name="steps" />
+
+    <h2>Questions</h2>
+    <div class="faq">
+      {faq.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <h2>Related tools</h2>
+    <ul class="related">
+      {relatedPages.map((t) => (
+        <li><a href={`/${t.slug}`}>{t.name}</a><p>{t.blurb}</p></li>
+      ))}
+    </ul>
+
+    <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time> · Written by {AUTHOR_NAME}</p>
+  </div>
+</Base>

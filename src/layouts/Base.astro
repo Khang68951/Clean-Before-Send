@@ -1,12 +1,19 @@
 ---
 import '../styles/global.css';
+import { INFO_PAGES, SITE_NAME, TOOL_PAGES } from '../data/site';
 
 interface Props {
   title: string;
   description: string;
+  /** Structured data objects, combined into one @graph. */
+  jsonLd?: Record<string, unknown>[];
+  noindex?: boolean;
 }
-const { title, description } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description, jsonLd = [], noindex = false } = Astro.props;
+// Canonical URLs never end in "/" (except the home page), matching trailingSlash: 'never'.
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1').replace(/(.)\/$/, '$1') || '/';
+const canonical = new URL(path, Astro.site).href;
+const graph = jsonLd.length ? JSON.stringify({ '@context': 'https://schema.org', '@graph': jsonLd }) : null;
 ---
 <!doctype html>
 <html lang="en">
@@ -15,25 +22,52 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && (
+      <>
+        <link rel="canonical" href={canonical} />
+        {/* Only English exists for now. Translations will live under /de/, /fr/ and add their own hreflang links. */}
+        <link rel="alternate" hreflang="en" href={canonical} />
+        <link rel="alternate" hreflang="x-default" href={canonical} />
+      </>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {graph && <script type="application/ld+json" set:html={graph} />}
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/">Pre-send Check</a>
+        <a class="brand" href="/">{SITE_NAME}</a>
         <nav aria-label="Main">
           <a href="/how-it-works">How it works</a>
         </nav>
       </div>
     </header>
-    <main class="wrap">
+    <main class="wrap" id="main">
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="wrap">
-        <span>Runs in your browser. Your file never leaves your device.</span>
-        <a href="/how-it-works">Check this yourself</a>
+      <div class="wrap footer-grid">
+        <nav aria-label="Tools">
+          <h2 class="footer-heading">Tools</h2>
+          <ul>
+            <li><a href="/">Check any file</a></li>
+            {TOOL_PAGES.map((t) => <li><a href={`/${t.slug}`}>{t.name}</a></li>)}
+          </ul>
+        </nav>
+        <nav aria-label="About this site">
+          <h2 class="footer-heading">About</h2>
+          <ul>
+            {INFO_PAGES.map((p) => <li><a href={`/${p.slug}`}>{p.name}</a></li>)}
+          </ul>
+        </nav>
+        <p class="footer-note">Runs in your browser. Your file never leaves your device. <a href="/how-it-works">Check this yourself</a>.</p>
       </div>
     </footer>
   </body>

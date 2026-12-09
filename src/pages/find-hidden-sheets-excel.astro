@@ -1,0 +1,54 @@
+---
+import ToolPage from '../layouts/ToolPage.astro';
+
+const faq = [
+  {
+    q: 'What is a "very hidden" sheet?',
+    a: 'A sheet hidden in a way that does not show in Excel\'s Unhide list. You may not know it is there, but it is in the file and anyone can open it.',
+  },
+  {
+    q: 'Does the clean copy delete hidden sheets?',
+    a: 'No. Deleting sheets, rows or columns can break formulas. The report tells you how to remove them in Excel. The clean copy removes comments, notes, names and the saved folder path.',
+  },
+  {
+    q: 'Is my workbook uploaded?',
+    a: 'No. Your browser reads the file on your own device. Nothing is sent to us or anyone else.',
+  },
+  {
+    q: 'Why does it warn about pivot tables?',
+    a: 'A pivot table keeps a full copy of its source data inside the file, even if you only show a summary. Anyone can double-click a total to see the rows behind it.',
+  },
+  {
+    q: 'What are links to other workbooks?',
+    a: 'Formulas that read from another file. They show that file\'s folder path, and Excel keeps a copy of the last values it read.',
+  },
+];
+---
+<ToolPage
+  slug="find-hidden-sheets-excel"
+  title="Find Hidden Sheets, Rows and Links in Excel"
+  description="Find hidden and very hidden sheets, hidden rows and columns with data, comments, links to other workbooks and pivot data in an Excel file. Free, no upload."
+  h1="Find hidden sheets, rows and links in an Excel file"
+  lede="Hidden sheets, rows and columns are sent with the workbook. So are comments and links to other files. See everything your spreadsheet holds before you share it."
+  hint="Excel workbook (.xlsx)"
+  faq={faq}
+  related={['remove-tracked-changes-and-comments', 'remove-pdf-metadata', 'scan-text-for-secrets', 'check-pdf-redaction']}
+>
+  <Fragment slot="why">
+    <p>Hiding a sheet, row or column only changes the view. The data is still in the file, and so are notes and links to other workbooks.</p>
+    <ul>
+      <li>In 2008, during Barclays' purchase of parts of Lehman Brothers, a spreadsheet with hidden rows was turned into a PDF for the court. The hidden rows became visible, and 179 contracts that were not meant to be part of the deal ended up on the list filed with the court (<a href="https://abajournal.com/news/article/excel_error_by_a_cleary_gottlieb_associate_alters_lehman_asset_deal1">ABA Journal</a>, <a href="https://www.finextra.com/newsarticle/19135/excel-error-leaves-barclays-with-unwanted-lehman-assets">Finextra</a>).</li>
+      <li>Microsoft notes that Excel's own Document Inspector does not find every hidden item, for example some objects placed in hidden columns (<a href="https://support.microsoft.com/en-us/office/remove-hidden-data-and-personal-information-by-inspecting-documents-presentations-or-workbooks-356b7b5d-77af-44fe-a07f-9aa4d085966f">Microsoft Support</a>).</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="steps">
+    <ol>
+      <li>Drop your .xlsx file into the box above. "Sharing financials outside the company" is already selected.</li>
+      <li>Read the report. Hidden sheets, hidden rows and columns that hold data, links to other workbooks and pivot table data are listed with the sheet name.</li>
+      <li>Follow the tip under each item to fix it in Excel. For example, right-click a sheet tab and choose <strong>Unhide</strong>, then delete what you do not want to send.</li>
+      <li>Click <strong>Download clean copy</strong> to remove comments, notes, author names and the saved folder path.</li>
+      <li>Drop the final file in again to check.</li>
+    </ol>
+  </Fragment>
+</ToolPage>

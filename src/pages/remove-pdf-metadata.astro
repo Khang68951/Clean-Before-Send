@@ -1,0 +1,54 @@
+---
+import ToolPage from '../layouts/ToolPage.astro';
+
+const faq = [
+  {
+    q: 'What is PDF metadata?',
+    a: 'Details saved inside the file that do not show on the page: the author name, the title, the app that made it, and when it was created and changed.',
+  },
+  {
+    q: 'Is my PDF uploaded?',
+    a: 'No. Your browser reads the file on your own device. Nothing is sent to us or anyone else.',
+  },
+  {
+    q: 'What does the clean copy remove?',
+    a: 'All of it. The clean copy is rebuilt as pictures of each page with no author, title, dates, comments, attachments, hidden layers or earlier versions. The trade-off: you cannot select or search its text.',
+  },
+  {
+    q: 'Can I remove only the author name and keep the text?',
+    a: 'Not with this tool yet. In Adobe Acrobat you can use File > Properties to edit the fields, then use the "Remove Hidden Information" tool.',
+  },
+  {
+    q: 'Why does my PDF have a name I do not know?',
+    a: 'A PDF made from another file often keeps the author of the original, for example a colleague who started the Word template.',
+  },
+];
+---
+<ToolPage
+  slug="remove-pdf-metadata"
+  title="Remove PDF Metadata: Author Name and Hidden Details"
+  description="See the author name, app, dates and other hidden details saved in your PDF, then download a copy without them. Free, and your file is never uploaded."
+  h1="Remove author names and hidden details from a PDF"
+  lede="A PDF carries details you do not see on the page: who made it, with which app, when, and sometimes an old title. Check yours and get a copy without them."
+  hint="Any PDF"
+  faq={faq}
+  related={['check-pdf-redaction', 'remove-tracked-changes-and-comments', 'remove-location-from-photo', 'find-hidden-sheets-excel']}
+>
+  <Fragment slot="why">
+    <p>When you save a PDF, your app usually writes your name, the program and the dates into the file. Comments, attached files and earlier saved versions can travel with it too.</p>
+    <ul>
+      <li>In December 2005, the White House posted a PDF of its "Plan for Victory in Iraq". The file's details named the person who wrote the original draft, which reporters then wrote about (<a href="https://route-fifty.com/cybersecurity/2005/12/white-house-accidentally-exposes-data-in-pdf-file/307110">Route Fifty</a>).</li>
+      <li>Turning a Word or Excel file into a PDF can copy its author and title into the PDF.</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="steps">
+    <ol>
+      <li>Drop your PDF into the box above.</li>
+      <li>Read the report. Author names, the app that made the file, hidden titles and dates are listed under <strong>Check this</strong> and <strong>Good to know</strong>.</li>
+      <li>Look for <strong>Earlier versions may still be inside the file</strong>. Old wording can sometimes be recovered from these.</li>
+      <li>Click <strong>Download clean copy</strong> to get a version with none of these details.</li>
+      <li>Drop the clean copy in again to confirm, then send it.</li>
+    </ol>
+  </Fragment>
+</ToolPage>

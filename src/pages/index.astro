@@ -1,10 +1,30 @@
 ---
 import Base from '../layouts/Base.astro';
 import Tool from '../components/Tool.astro';
+import { SITE_NAME, TOOL_PAGES } from '../data/site';
+
+const home = new URL('/', Astro.site).href;
+const description =
+  'Find hidden text, fake redactions, tracked changes, hidden sheets, photo locations and passwords in your files, then get a clean copy. Free, and nothing is uploaded.';
+const jsonLd = [
+  { '@type': 'WebSite', name: SITE_NAME, url: home },
+  {
+    '@type': 'WebApplication',
+    name: SITE_NAME,
+    url: home,
+    description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (runs in a web browser)',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+];
 ---
 <Base
-  title="Pre-send Check: check a file for hidden data before you send it"
-  description="Find hidden text, fake redactions, tracked changes, hidden sheets, speaker notes, photo locations and passwords in your files. Get a clean copy. Runs in your browser; your file is never uploaded."
+  title="Pre-send Check: find hidden data before you send a file"
+  description={description}
+  jsonLd={jsonLd}
 >
   <h1>Check a file before you send it</h1>
   <p class="lede">Find what your file is hiding: text under black boxes, tracked changes, hidden sheets, speaker notes, photo locations and passwords. Then download a clean copy.</p>
@@ -20,6 +40,11 @@ import Tool from '../components/Tool.astro';
       <li><strong>Photos (JPEG, PNG, WebP, HEIC):</strong> the place a photo was taken, camera and serial number, owner names, small preview copies, text notes and AI prompts.</li>
       <li><strong>Text in any of these, and text files:</strong> passwords, API keys, private keys, login tokens, card numbers, and ID numbers from the US, UK, Canada, Australia, New Zealand and Ireland.</li>
     </ul>
+    <h2>Tools for one job</h2>
+    <ul class="related">
+      {TOOL_PAGES.map((t) => <li><a href={`/${t.slug}`}>{t.name}</a><p>{t.blurb}</p></li>)}
+    </ul>
+
     <p>Every result is based on clear rules, not guesses. We also show what we did <em>not</em> check, so you know where to look yourself.</p>
     <p><a href="/how-it-works">See how to check that your file never leaves your device</a>.</p>
   </div>

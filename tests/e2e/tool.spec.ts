@@ -138,6 +138,9 @@ test('Privacy: no request ever carries file data, and nothing goes to another si
 
 test('Keyboard: the file picker is reachable and has a visible focus style', async ({ page }) => {
   await page.goto('/');
+  await page.keyboard.press('Tab'); // skip link
+  await expect(page.locator('.skip-link')).toBeFocused();
+  await expect(page.locator('.skip-link')).toBeInViewport();
   await page.keyboard.press('Tab'); // brand
   await page.keyboard.press('Tab'); // nav link
   await page.keyboard.press('Tab'); // "Where is this file going?"

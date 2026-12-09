@@ -1,0 +1,55 @@
+---
+import ToolPage from '../layouts/ToolPage.astro';
+
+const faq = [
+  {
+    q: 'Is my PDF uploaded?',
+    a: 'No. Your browser reads the file on your own device. Nothing is sent to us or anyone else. The How it works page shows you how to check this yourself.',
+  },
+  {
+    q: 'Why did my black box not remove the text?',
+    a: 'Many apps draw a shape on top of the page. The words are still underneath. A real redaction tool removes the words first, then draws the box.',
+  },
+  {
+    q: 'What does "marked but never applied" mean?',
+    a: 'In Adobe Acrobat and similar apps, you first mark the areas to redact, then you apply the redactions. Until you apply them, the text is still in the file.',
+  },
+  {
+    q: 'Can I still search or copy text in the clean copy?',
+    a: 'No. The clean copy is a picture of each page, like a printed and scanned copy. Keep your original for your own records.',
+  },
+  {
+    q: 'If the checker finds nothing, is my redaction safe?',
+    a: 'Not always. It means our checks found nothing. Below every report we list what we do not check, such as text inside scanned images and clues from letter spacing.',
+  },
+];
+---
+<ToolPage
+  slug="check-pdf-redaction"
+  title="Check a PDF Redaction: Is the Text Really Gone?"
+  description="Black boxes do not always remove text. Check a redacted PDF for text you can still copy, redactions that were never applied, and hidden layers. Free, no upload."
+  h1="Check if a PDF redaction really hides the text"
+  lede="A black box can cover words on screen while the words stay in the file. Drop your redacted PDF here to see if anything can still be copied out."
+  hint="Your redacted PDF"
+  faq={faq}
+  related={['remove-pdf-metadata', 'remove-tracked-changes-and-comments', 'scan-text-for-secrets', 'find-hidden-sheets-excel']}
+>
+  <Fragment slot="why">
+    <p>Drawing a black rectangle over text, or highlighting it in black, only changes what you see. The text is still in the file. Anyone can select the area, copy it and paste it somewhere else.</p>
+    <ul>
+      <li>In January 2019, lawyers for Paul Manafort filed a court document with black boxes that did not remove the text. Reporters copied the hidden passages out of the PDF (<a href="https://www.npr.org/2019/01/08/683327144/manafort-allegedly-shared-2016-polling-with-associate-linked-to-russian-intellig">NPR</a>).</li>
+      <li>In December 2025, readers found that some redactions in the Epstein files released by the US Justice Department could be undone the same way (<a href="https://www.mediaite.com/media/news/doj-redactions-of-some-epstein-files-easily-revealed-with-copy-and-paste/">Mediaite</a>).</li>
+      <li>Researchers who studied 11 popular PDF redaction tools showed that even when the text is removed, the exact position of the letters around a black box can give away what it hides (<a href="https://petsymposium.org/popets/2023/popets-2023-0069.php">Bland, Iyer and Levchenko, PETS 2023</a>). This checker does not test for that kind of leak.</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="steps">
+    <ol>
+      <li>Drop your redacted PDF into the box above. "Sending to opposing counsel or a court" is already selected; change it if the file is going somewhere else.</li>
+      <li>Look for <strong>Text is still readable under a black box</strong> and <strong>A redaction was marked but never applied</strong>. Open <em>Show where on page</em> to see the spot.</li>
+      <li>If something is found, click <strong>Download clean copy</strong>. Each page becomes a picture, so the hidden text is gone. Areas marked for redaction are blacked out.</li>
+      <li>Drop the clean copy into the checker again before you send it.</li>
+      <li>You can also test a PDF by hand: select the text in and around the black box, copy it, and paste it into a plain text editor. If you can read it, it is not redacted (<a href="https://www.americanbar.org/groups/judicial/publications/judges_journal/2019/spring/embarrassing-redaction-failures/">ABA Judges' Journal</a>).</li>
+    </ol>
+  </Fragment>
+</ToolPage>

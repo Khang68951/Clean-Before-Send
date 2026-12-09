@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import { AUTHOR_NAME, CONTENT_UPDATED, SITE_NAME } from '../data/site';
+---
+<Base
+  title="About Pre-send Check"
+  description="Who makes Pre-send Check, why it exists, and how it checks files: fixed rules, run in your own browser, with a list of what it does not check."
+>
+  <div class="prose">
+    <h1>About {SITE_NAME}</h1>
+    <p class="lede">{SITE_NAME} is a free tool that shows what a file is hiding before you send it, and makes a clean copy.</p>
+
+    <h2>Who makes it</h2>
+    <p>{SITE_NAME} is made by {AUTHOR_NAME}.</p>
+
+    <h2>Why it exists</h2>
+    <p>Files carry more than what you see: text under black boxes, tracked changes, comments, hidden sheets, speaker notes, author names and photo locations. Tools to find these exist, but most cover one file type, need an install, or ask you to upload the file to someone else's server. {SITE_NAME} checks PDF, Word, Excel, PowerPoint, photos and text in one place, on your own device.</p>
+
+    <h2>How it decides what to report</h2>
+    <ul>
+      <li><strong>Fixed rules, not guesses.</strong> For example: "Is there text under a filled shape that was drawn after it?" or "Does this number pass the card checksum?" We do not use AI to judge your file.</li>
+      <li><strong>Honest limits.</strong> Every report lists what we did not check. A clean report does not mean a file is 100% safe.</li>
+      <li><strong>Short samples only.</strong> The report shows a shortened sample of anything sensitive, never the full value.</li>
+    </ul>
+
+    <h2>Your file stays with you</h2>
+    <p>The checks run in your browser. Your file is not uploaded. You can <a href="/how-it-works">test this yourself</a> by going offline.</p>
+
+    <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{CONTENT_UPDATED}</time></p>
+  </div>
+</Base>

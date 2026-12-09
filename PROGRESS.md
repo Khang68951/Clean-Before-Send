@@ -22,11 +22,21 @@
   - Fixture: Excel 9 lỗi + 3 sạch, PowerPoint 8 lỗi + 3 sạch, ảnh 11 lỗi + 4 sạch, file chữ 7 lỗi + 3 sạch (tổng 80 fixture).
   - Test: 188 Vitest, 14 Playwright (thêm Excel, PowerPoint, ảnh, file chữ, hồ sơ; test riêng tư chạy cả Excel, ảnh, file chữ). Lighthouse mobile vẫn đạt ngưỡng.
 
+- **Phase 3** (2026-12-09): trang SEO và nội dung.
+  - 6 trang công cụ theo việc, mỗi trang mở sẵn hồ sơ phù hợp: `/check-pdf-redaction` (court), `/remove-pdf-metadata`, `/remove-tracked-changes-and-comments` (court), `/find-hidden-sheets-excel` (financials), `/remove-location-from-photo` (posting publicly), `/scan-text-for-secrets` (AI chatbot, có ô dán chữ).
+  - Mỗi trang: title ≤ 60 ký tự, description, H1, công cụ ở màn hình đầu, "Why this matters" có ví dụ thật kèm link nguồn, hướng dẫn từng bước, 5–6 FAQ, 4 công cụ liên quan, "Last updated" + `AUTHOR_NAME_TODO`.
+  - Trang `/about`, `/privacy`, `/terms`, `404`. Footer có link mọi trang. Link "Skip to content".
+  - `sitemap.xml`, `robots.txt`, canonical, hreflang (`en` + `x-default`), Open Graph, JSON-LD (`WebApplication`, `BreadcrumbList`, `WebSite`).
+  - Audit code SEO: không có lỗi chặn index; đã chặn rủi ro thiếu `SITE_URL` khi deploy.
+  - Test: 188 Vitest, 36 Playwright (thêm kiểm tra metadata mọi trang, sitemap, link nội bộ, 404, hồ sơ mặc định, ô dán chữ). Lighthouse mobile đạt ngưỡng trên cả 12 trang.
+
 ## Đang làm
-- Chưa bắt đầu Phase 3.
+- Chưa bắt đầu Phase 4.
 
 ## Chờ người dùng
-- Không có.
+1. **Tên thật và tiểu sử ngắn** cho trang About và dòng "Written by" (đang là `AUTHOR_NAME_TODO` trong `src/data/site.ts`).
+2. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console (chưa có công cụ đo trước). Gộp trang nào không có ai tìm.
+3. **Khi thêm quảng cáo (Phase 5):** trang `/privacy` hiện ghi "không có quảng cáo, không cookie" — phải sửa trước khi bật AdSense.
 
 ## Việc tiếp theo
-- Phase 3 (`PLAN.md` mục 5): trang SEO và nội dung. Mỗi trang là một việc thật với chế độ công cụ riêng (dùng `Tool` với `profile`).
+- Phase 4 (`PLAN.md` mục 6): chuẩn bị deploy (Cloudflare Pages, đặt `SITE_URL` + `DEPLOY=1`), kiểm tra sau deploy: `/about.html` chuyển về `/about`, 404 trả mã 404. Viết sẵn bài ra mắt nhưng **không tự đăng**.

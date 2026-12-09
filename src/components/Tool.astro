@@ -10,8 +10,10 @@ interface Props {
   hint?: string;
   /** Profile selected when the page loads (used by task pages). */
   profile?: ProfileId;
+  /** Also offer a box to paste text into. */
+  paste?: boolean;
 }
-const { hint = 'PDF, Word, Excel, PowerPoint, pictures or text files', profile = 'general' } = Astro.props;
+const { hint = 'PDF, Word, Excel, PowerPoint, pictures or text files', profile = 'general', paste = false } = Astro.props;
 const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 ---
 <section class="tool" aria-label="File checker" data-tool data-state="idle">
@@ -35,6 +37,13 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
       <span class="drop-hint">{hint}</span>
     </label>
   </div>
+  {paste && (
+    <div class="paste">
+      <label for="paste-input">Or paste text</label>
+      <textarea id="paste-input" rows="5" spellcheck="false" autocomplete="off" autocapitalize="none" data-paste-input></textarea>
+      <button type="button" class="button" data-paste-check>Check pasted text</button>
+    </div>
+  )}
   <p class="privacy-line">Your file never leaves your device. Works offline.</p>
 
   <div class="busy" data-busy hidden>
@@ -108,6 +117,13 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
   .drop-title { font-size: 1.25rem; font-weight: 700; }
   .drop-choose { color: var(--go); text-decoration: underline; text-underline-offset: 0.15em; }
   .drop-hint { color: var(--ink-soft); }
+  .paste { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; margin-top: 1rem; }
+  .paste label { font-weight: 700; }
+  .paste textarea {
+    inline-size: 100%; font: inherit; font-size: max(1rem, 1em); padding: 0.6rem 0.75rem;
+    border: 1px solid #767676; border-radius: var(--radius); background: var(--paper); color: var(--ink);
+  }
+  .paste textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .privacy-line { margin: 0.6rem 0 0; color: var(--ink-soft); font-size: 0.9375rem; }
 
   .busy { margin-top: 1.5rem; display: grid; gap: 0.4rem; }

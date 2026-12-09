@@ -53,6 +53,7 @@ export const PDF_NOT_CHECKED = [
   'Text hidden by clipping paths',
   'Digital signature details',
   'Fonts that draw different letters than the text says',
+  'Clues from the spacing of the letters next to a redaction',
   SCAN_NOT_CHECKED,
 ];
 

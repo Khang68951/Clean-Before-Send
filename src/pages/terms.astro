@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { CONTENT_UPDATED, SITE_NAME } from '../data/site';
+---
+<Base
+  title="Terms of use | Pre-send Check"
+  description="The terms for using Pre-send Check: a free tool that helps you check files, with no promise that a file is completely safe."
+>
+  <div class="prose">
+    <h1>Terms of use</h1>
+    <p class="lede">By using {SITE_NAME}, you agree to these terms.</p>
+
+    <h2>What the tool does</h2>
+    <p>{SITE_NAME} helps you look for hidden data in files and can make a clean copy. It uses fixed rules and lists what it does not check.</p>
+
+    <h2>No promise of safety</h2>
+    <ul>
+      <li>The tool can miss things. A report with no findings does not mean a file is safe to send.</li>
+      <li>Always open and read the file yourself before you send it, including the clean copy.</li>
+      <li>For legal filings, court rules and confidential work, follow your own rules and ask a qualified person when in doubt.</li>
+    </ul>
+
+    <h2>No warranty</h2>
+    <p>The tool is free and provided "as is", without any warranty. To the extent the law allows, we are not responsible for any loss caused by using it or by relying on its results.</p>
+
+    <h2>Fair use</h2>
+    <p>Do not try to break the site or use it to harm others.</p>
+
+    <h2>Changes</h2>
+    <p>We may update these terms. The date below shows the latest version.</p>
+
+    <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{CONTENT_UPDATED}</time></p>
+  </div>
+</Base>
