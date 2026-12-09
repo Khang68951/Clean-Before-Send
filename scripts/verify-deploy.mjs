@@ -94,7 +94,7 @@ console.log('\nrobots.txt and sitemap');
 const robots = await get(`${BASE}/robots.txt`);
 const robotsText = await robots.text();
 check(robots.status === 200, 'robots.txt returns 200');
-check(robotsText.includes(`Sitemap: ${BASE}/sitemap.xml`), `robots.txt points to ${BASE}/sitemap.xml`, 'is SITE_URL set to this domain in Cloudflare?');
+check(robotsText.includes(`Sitemap: ${BASE}/sitemap.xml`), `robots.txt points to ${BASE}/sitemap.xml`, 'run this check on https://cleanbeforesend.com, the address in the code');
 check(!/^Disallow:\s*\/\s*$/m.test(robotsText), 'robots.txt does not block the whole site');
 
 const sitemap = await get(`${BASE}/sitemap.xml`);
@@ -104,7 +104,9 @@ check(sitemap.status === 200 && urls.length > 0, `sitemap.xml lists ${urls.lengt
 check(urls.every((u) => u.startsWith(`${BASE}/`) || u === BASE), 'Every sitemap URL is on this domain', urls.find((u) => !u.startsWith(BASE)) ?? '');
 
 console.log('\nEvery page in the sitemap');
-for (const url of urls) {
+const offSite = urls.filter((u) => !(u.startsWith(`${BASE}/`) || u === BASE));
+if (offSite.length > 0) console.log(`  SKIP  ${offSite.length} URL(s) are on another domain; run this script on that domain to check them.`);
+for (const url of urls.filter((u) => !offSite.includes(u))) {
   const res = await get(url);
   const html = await res.text();
   const canonical = attr(html, /<link rel="canonical" href="([^"]+)"/);
