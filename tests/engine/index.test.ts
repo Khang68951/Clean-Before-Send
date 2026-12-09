@@ -7,16 +7,23 @@ import { buildReportPdf } from '../../src/engine/report/pdf-report';
 import { maskText, maskToken } from '../../src/engine/mask';
 
 const deps = { pdfjs: pdfjs as unknown as PdfjsLike };
+/** Bytes that are not text and not a known format. */
+const BINARY = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 1, 2, 0xff]);
 const load = (n: string) => new Uint8Array(readFileSync(new URL(`../fixtures/${n}`, import.meta.url)));
 
 describe('detectType', () => {
   it('detects by content, not by name', async () => {
     expect(await detectType(load('pdf-clean.pdf'))).toBe('pdf');
     expect(await detectType(load('docx-clean.docx'))).toBe('docx');
-    expect(await detectType(new TextEncoder().encode('hello'))).toBeNull();
+    expect(await detectType(load('xlsx-clean.xlsx'))).toBe('xlsx');
+    expect(await detectType(load('pptx-clean.pptx'))).toBe('pptx');
+    expect(await detectType(load('jpeg-clean.jpg'))).toBe('image');
+    expect(await detectType(load('png-clean.png'))).toBe('image');
+    expect(await detectType(new TextEncoder().encode('hello'))).toBe('text');
+    expect(await detectType(BINARY)).toBeNull();
   });
   it('reports unsupported files honestly', async () => {
-    const r = await analyzeFile(new TextEncoder().encode('hello'), 'notes.txt', deps);
+    const r = await analyzeFile(BINARY, 'movie.mp4', deps);
     expect(r.findings[0]?.id).toBe('file.unsupported');
     expect(r.notChecked).toEqual(['Everything inside the file']);
   });

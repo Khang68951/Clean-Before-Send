@@ -3,7 +3,8 @@ import type { Report } from '../engine/types';
 /** Messages from the page to the worker. Bytes are transferred, never copied to anywhere else. */
 export type WorkerRequest =
   | { type: 'warmup' }
-  | { type: 'analyze'; id: number; name: string; bytes: ArrayBuffer }
+  | { type: 'analyze'; id: number; name: string; bytes: ArrayBuffer; profile: string }
+  | { type: 'profile'; id: number; profile: string }
   | { type: 'render'; id: number; page: number; boxes: [number, number, number, number][]; maxWidth: number }
   | { type: 'clean'; id: number; acceptTrackedChanges: boolean }
   | { type: 'report-pdf'; id: number };
@@ -24,7 +25,7 @@ export interface RenderResult {
 
 export type WorkerResponse =
   | { type: 'ready' }
-  | { type: 'report'; id: number; report: Report }
+  | { type: 'report'; id: number; report: Report; cleanable: boolean }
   | { type: 'rendered'; id: number; result: RenderResult }
   | { type: 'progress'; id: number; done: number; total: number }
   | { type: 'cleaned'; id: number; result: CleanResult }

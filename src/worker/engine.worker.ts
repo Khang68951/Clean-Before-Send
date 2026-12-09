@@ -9,6 +9,12 @@ import * as pdfjs from 'pdfjs-dist';
 import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
 import { analyzeFile, detectType } from '../engine';
 import { cleanDocx } from '../engine/docx/clean';
+import { readOrientation } from '../engine/image/analyze';
+import { cleanImage, imageExtension } from '../engine/image/clean';
+import { MIME } from '../engine/ooxml';
+import { cleanPptx } from '../engine/pptx/clean';
+import { applyProfile } from '../engine/profiles';
+import { cleanXlsx } from '../engine/xlsx/clean';
 import { PDFJS_SAFE_PARAMS, type PdfjsLike } from '../engine/pdf/analyze';
 import { buildImagePdf, type RasterPage } from '../engine/pdf/clean';
 import { transformBox, type Box, type Matrix } from '../engine/pdf/geometry';
@@ -99,7 +105,7 @@ const RENDER_PARAMS = {
 
 const lib = pdfjs as unknown as PdfjsLike;
 
-let current: { name: string; bytes: Uint8Array; report: Report } | null = null;
+let current: { name: string; bytes: Uint8Array; base: Report; report: Report; cleanable: boolean } | null = null;
 
 function post(msg: WorkerResponse, transfer: Transferable[] = []): void {
   self.postMessage(msg, transfer);
@@ -109,9 +115,13 @@ function toArrayBuffer(u8: Uint8Array): ArrayBuffer {
   return u8.buffer.byteLength === u8.byteLength && u8.byteOffset === 0 ? (u8.buffer as ArrayBuffer) : (u8.slice().buffer as ArrayBuffer);
 }
 
-function cleanName(name: string, ext: string): string {
+const KEEP_EXT = { docx: /^(docx|docm|dotx|dotm)$/i, xlsx: /^(xlsx|xlsm|xltx|xltm)$/i, pptx: /^(pptx|pptm|potx|potm)$/i };
+
+/** "report.docm" -> "report-clean.docm". Keeps the original extension when it fits the type. */
+function cleanName(name: string, ext: string, keep: RegExp = /$^/): string {
+  const m = /\.([^.]+)$/.exec(name);
   const base = name.replace(/\.[^.]+$/, '') || 'file';
-  return `${base}-clean.${ext}`;
+  return `${base}-clean.${m?.[1] && keep.test(m[1]) ? m[1] : ext}`;
 }
 
 async function openPdf(bytes: Uint8Array) {
@@ -190,9 +200,18 @@ async function handle(msg: WorkerRequest): Promise<void> {
     }
     case 'analyze': {
       const bytes = new Uint8Array(msg.bytes);
-      const report = await analyzeFile(bytes, msg.name, { pdfjs: lib });
-      current = { name: msg.name, bytes, report };
-      post({ type: 'report', id: msg.id, report });
+      const base = await analyzeFile(bytes, msg.name, { pdfjs: lib });
+      const type = await detectType(bytes);
+      const cleanable = type === 'pdf' || type === 'docx' || type === 'xlsx' || type === 'pptx' || (type === 'image' && imageExtension(bytes) !== null);
+      const report = applyProfile(base, msg.profile);
+      current = { name: msg.name, bytes, base, report, cleanable };
+      post({ type: 'report', id: msg.id, report, cleanable });
+      return;
+    }
+    case 'profile': {
+      if (!current) throw new Error('No file loaded');
+      current.report = applyProfile(current.base, msg.profile);
+      post({ type: 'report', id: msg.id, report: current.report, cleanable: current.cleanable });
       return;
     }
     case 'render': {
@@ -221,12 +240,23 @@ async function handle(msg: WorkerRequest): Promise<void> {
         out = await cleanPdf(msg.id, current.bytes);
         fileName = cleanName(current.name, 'pdf');
         mime = 'application/pdf';
-      } else if (type === 'docx') {
-        out = await cleanDocx(current.bytes, { acceptTrackedChanges: msg.acceptTrackedChanges });
-        fileName = cleanName(current.name, 'docx');
-        mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      } else if (type === 'docx' || type === 'xlsx' || type === 'pptx') {
+        out =
+          type === 'docx'
+            ? await cleanDocx(current.bytes, { acceptTrackedChanges: msg.acceptTrackedChanges })
+            : type === 'xlsx'
+              ? await cleanXlsx(current.bytes)
+              : await cleanPptx(current.bytes);
+        // Keep .docm/.xlsm/.pptm and templates: the file type inside does not change.
+        fileName = cleanName(current.name, type, KEEP_EXT[type]);
+        mime = MIME[type];
+      } else if (type === 'image') {
+        out = cleanImage(current.bytes, await readOrientation(current.bytes));
+        const kind = imageExtension(current.bytes);
+        fileName = cleanName(current.name, kind?.ext ?? 'jpg', /^(jpe?g|png|webp)$/i);
+        mime = kind?.mime ?? 'application/octet-stream';
       } else {
-        throw new Error('We cannot clean this kind of file yet.');
+        throw new Error('We cannot make a clean copy of this kind of file. Remove the items in the report yourself, then check it again.');
       }
       const buf = toArrayBuffer(out);
       post({ type: 'cleaned', id: msg.id, result: { bytes: buf, fileName, mime } }, [buf]);

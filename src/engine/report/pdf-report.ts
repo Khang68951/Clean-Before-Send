@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { whereText } from '../where';
 import type { Report, Severity } from '../types';
 
 const SEVERITY_LABEL: Record<Severity, string> = { high: 'High risk', medium: 'Check this', info: 'Good to know' };
@@ -58,7 +59,8 @@ export async function buildReportPdf(report: Report): Promise<Uint8Array> {
 
   write('Pre-send Check report', { font: bold, size: 18, gap: 6 });
   write(`File: ${report.fileName}`);
-  write(`Checked: ${new Date(report.checkedAt).toUTCString()}`, { gap: 10 });
+  write(`Checked: ${new Date(report.checkedAt).toUTCString()}`, { gap: report.profile ? 0 : 10 });
+  if (report.profile) write(`Checked for: ${report.profile}`, { gap: 10 });
 
   const counts = SEVERITY_ORDER.map((s) => `${report.findings.filter((f) => f.severity === s).length} ${SEVERITY_LABEL[s].toLowerCase()}`);
   write(report.findings.length === 0 ? 'We found nothing in the checks listed below.' : `Found: ${counts.join(', ')}.`, { font: bold, size: 11, gap: 10 });
@@ -70,7 +72,7 @@ export async function buildReportPdf(report: Report): Promise<Uint8Array> {
     for (const f of list) {
       write(f.title, { font: bold, size: 11 });
       write(f.explanation, { indent: 10 });
-      const where = [f.location?.page ? `Page ${f.location.page}` : '', f.location?.sheet ? `Sheet ${f.location.sheet}` : ''].filter(Boolean).join(', ');
+      const where = whereText(f.location);
       if (where) write(`Where: ${where}`, { indent: 10, color: [0.35, 0.35, 0.35] });
       if (f.evidence) write(`Found: ${f.evidence}`, { indent: 10, color: [0.35, 0.35, 0.35] });
       y -= 6;

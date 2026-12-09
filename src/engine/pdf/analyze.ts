@@ -1,5 +1,6 @@
 import type { Finding, Report } from '../types';
 import { maskText, shorten } from '../mask';
+import { SCAN_NOT_CHECKED, scanText, type TextChunk } from '../text/scan';
 import { area, coverage, union, type Box } from './geometry';
 import { brightness, interpretOperatorList, type FilledShape, type PageContent, type TextRun } from './interpret';
 
@@ -52,6 +53,7 @@ export const PDF_NOT_CHECKED = [
   'Text hidden by clipping paths',
   'Digital signature details',
   'Fonts that draw different letters than the text says',
+  SCAN_NOT_CHECKED,
 ];
 
 const OPAQUE = 0.95;
@@ -158,6 +160,7 @@ export async function analyzePdf(pdfjs: PdfjsLike, bytes: Uint8Array, fileName: 
     const attachmentsFromAnnots: string[] = [];
     const localLinks: { page: number; target: string }[] = [];
     const counts = { under: 0, white: 0, tiny: 0, off: 0 };
+    const pageText: TextChunk[] = [];
 
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
@@ -165,6 +168,7 @@ export async function analyzePdf(pdfjs: PdfjsLike, bytes: Uint8Array, fileName: 
       const opList = await page.getOperatorList();
       const content = interpretOperatorList(pdfjs.OPS, opList);
       const annots = await page.getAnnotations();
+      pageText.push({ text: content.texts.map((r) => r.text).join(' '), location: { page: p } });
 
       // Annotations are painted on top of the page, so a filled box annotation can hide text too.
       const annotShapes: FilledShape[] = [];
@@ -364,6 +368,9 @@ export async function analyzePdf(pdfjs: PdfjsLike, bytes: Uint8Array, fileName: 
         fixable: true,
       });
     }
+
+    // Secrets and ID numbers in the page text and in comments.
+    findings.push(...scanText([...pageText, ...comments.map((c) => ({ text: c.text, location: { page: c.page } }))]));
   } finally {
     await task.destroy();
   }

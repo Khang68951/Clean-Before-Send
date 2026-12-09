@@ -2,6 +2,7 @@ export type Severity = 'high' | 'medium' | 'info';
 
 export interface FindingLocation {
   page?: number;
+  slide?: number;
   sheet?: string;
   /** [x0, y0, x1, y1] in PDF user-space units, origin bottom-left. */
   bbox?: [number, number, number, number];
@@ -28,4 +29,6 @@ export interface Report {
   checkedAt: string;
   /** Leak types this tool did NOT check, shown to the user for honesty. */
   notChecked: string[];
+  /** Label of the profile the severities were set for, if not the general one. */
+  profile?: string;
 }

@@ -1,0 +1,6 @@
+US SSN: 123-45-6789
+UK NI number: AB 12 34 56 C
+Canada SIN: 130-692-544
+Australia TFN: 123 456 782
+New Zealand IRD: 49-091-850
+Ireland PPS: 1234567T

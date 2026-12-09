@@ -1,7 +1,11 @@
 import JSZip from 'jszip';
 import type { Finding, Report } from '../types';
 import { maskText, shorten } from '../mask';
-import { attr, elementText, isOn, startTags, textOf } from './xml';
+import { LOCAL_PATH, localLinkTargets, localLinksFinding, officeMetadataFindings, packageFindings, paragraphText, plural, readText } from '../ooxml';
+import { SCAN_NOT_CHECKED, scanText } from '../text/scan';
+import { attr, isOn, startTags, textOf } from './xml';
+
+export { readText };
 
 export const DOCX_NOT_CHECKED = [
   'Text hidden through a style (we only check direct formatting)',
@@ -9,6 +13,7 @@ export const DOCX_NOT_CHECKED = [
   'What is inside embedded files (we only list them)',
   'Old versions kept by OneDrive, SharePoint or Google Drive',
   'Location and camera data inside pictures',
+  SCAN_NOT_CHECKED,
 ];
 
 /** Parts that hold document text ("stories"). */
@@ -18,15 +23,9 @@ export function storyParts(zip: JSZip): string[] {
   );
 }
 
-export async function readText(zip: JSZip, path: string): Promise<string> {
-  const f = zip.file(path);
-  return f ? f.async('string') : '';
-}
-
 const CHANGE_TAGS = ['w:ins', 'w:del', 'w:moveFrom', 'w:moveTo'];
 const FORMAT_CHANGE_TAGS = ['w:rPrChange', 'w:pPrChange', 'w:sectPrChange', 'w:tblPrChange', 'w:trPrChange', 'w:tcPrChange', 'w:numberingChange'];
 
-const LOCAL_PATH = /(^|["\s])(file:|\\\\[^\\\s]+\\|[a-z]:\\)/i;
 const FILE_FIELDS = /^\s*(INCLUDETEXT|INCLUDEPICTURE|LINK|DDE|DDEAUTO|IMPORT)\b/i;
 
 /** Runs (<w:r>) whose own formatting matches a test, with their text. */
@@ -59,10 +58,6 @@ function isTiny(rPr: string): boolean {
     const v = Number(attr(t, 'w:val'));
     return Number.isFinite(v) && v > 0 && v <= 3;
   });
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
 export async function analyzeDocx(bytes: Uint8Array, fileName: string): Promise<Report> {
@@ -205,147 +200,22 @@ export async function analyzeDocx(bytes: Uint8Array, fileName: string): Promise<
   }
 
   // 7. Links to local or network files.
-  const relsPaths = Object.keys(zip.files).filter((p) => /^word\/_rels\/.*\.rels$/.test(p));
-  const localTargets: string[] = [];
-  for (const p of relsPaths) {
-    const xml = await readText(zip, p);
-    for (const tag of startTags(xml, 'Relationship')) {
-      const target = attr(tag, 'Target') ?? '';
-      const external = (attr(tag, 'TargetMode') ?? '') === 'External';
-      if (external && LOCAL_PATH.test(` ${target}`)) localTargets.push(target);
-    }
-  }
-  if (localTargets.length > 0) {
-    findings.push({
-      id: 'docx.local-links',
-      severity: 'medium',
-      title: 'Links to files on your computer or network',
-      explanation: 'These links show folder names and paths from your computer or office network.',
-      evidence: shorten(localTargets[0] ?? '', 60),
-      fixable: true,
-    });
-  }
+  findings.push(...localLinksFinding('docx', await localLinkTargets(zip, /^word\/_rels\/.*\.rels$/)));
 
-  // 8. Embedded files.
-  const embedded = Object.keys(zip.files).filter((p) => /^word\/embeddings\/[^/]+$/.test(p));
-  if (embedded.length > 0) {
-    findings.push({
-      id: 'docx.embedded-files',
-      severity: 'medium',
-      title: plural(embedded.length, 'file') + ' embedded inside',
-      explanation: 'Embedded files, like spreadsheets, carry all their data. A chart may show a few numbers but hold the whole sheet.',
-      evidence: embedded.slice(0, 5).map((p) => p.split('/').pop() ?? p).join(', '),
-      fixable: false,
-    });
-  }
+  // 8. Embedded files, macros, preview picture.
+  findings.push(...packageFindings(zip, 'docx', 'word'));
 
-  // 9. Macros and thumbnail.
-  if (Object.keys(zip.files).some((p) => /vbaProject\.bin$/i.test(p))) {
-    findings.push({
-      id: 'docx.macros',
-      severity: 'info',
-      title: 'This file contains macros',
-      explanation: 'Macros are small programs. Many companies block files that have them.',
-      fixable: false,
-    });
-  }
-  if (Object.keys(zip.files).some((p) => /^docProps\/thumbnail\./i.test(p))) {
-    findings.push({
-      id: 'docx.thumbnail',
-      severity: 'info',
-      title: 'A preview picture of the first page',
-      explanation: 'The preview may be older than the text and show content you have since removed.',
-      fixable: true,
-    });
-  }
-
-  // 10. Metadata.
-  findings.push(...(await docxMetadataFindings(zip)));
-  return report;
-}
-
-export async function docxMetadataFindings(zip: JSZip): Promise<Finding[]> {
-  const out: Finding[] = [];
-  const core = await readText(zip, 'docProps/core.xml');
-  const app = await readText(zip, 'docProps/app.xml');
-  const custom = await readText(zip, 'docProps/custom.xml');
+  // 9. Metadata. word/people.xml lists everyone who made a tracked change or comment.
   const people = await readText(zip, 'word/people.xml');
+  const reviewers = startTags(people, 'w15:person').map((t) => attr(t, 'w15:author') ?? '');
+  findings.push(...(await officeMetadataFindings(zip, 'docx', reviewers)));
 
-  const names = [
-    elementText(core, 'dc:creator'),
-    elementText(core, 'cp:lastModifiedBy'),
-    ...startTags(people, 'w15:person').map((t) => attr(t, 'w15:author') ?? ''),
-  ].filter(Boolean);
-  if (names.length > 0) {
-    out.push({
-      id: 'docx.metadata.author',
-      severity: 'medium',
-      title: 'Author names are saved in the file',
-      explanation: 'The file says who wrote it and who changed it last.',
-      evidence: [...new Set(names)].slice(0, 5).map((n) => shorten(n, 40)).join(', '),
-      fixable: true,
-    });
-  }
-
-  const org = [elementText(app, 'Company'), elementText(app, 'Manager')].filter(Boolean);
-  if (org.length > 0) {
-    out.push({
-      id: 'docx.metadata.company',
-      severity: 'medium',
-      title: 'Company or manager name is saved',
-      explanation: 'The file names a company or manager. This may not be who you are sending it as.',
-      evidence: org.map((n) => shorten(n, 40)).join(', '),
-      fixable: true,
-    });
-  }
-
-  const template = elementText(app, 'Template');
-  if (template && /[\\/]/.test(template)) {
-    out.push({
-      id: 'docx.metadata.template-path',
-      severity: 'medium',
-      title: 'Template path from your computer',
-      explanation: 'The template location can show your user name and folder names.',
-      evidence: shorten(template, 60),
-      fixable: true,
-    });
-  }
-
-  const docInfo = [elementText(core, 'dc:title'), elementText(core, 'dc:subject'), elementText(core, 'cp:keywords'), elementText(core, 'dc:description'), elementText(core, 'cp:category')].filter(Boolean);
-  if (docInfo.length > 0) {
-    out.push({
-      id: 'docx.metadata.title',
-      severity: 'info',
-      title: 'Hidden title, subject or keywords',
-      explanation: 'These fields are not shown on the page. They may hold an old title or internal notes.',
-      evidence: shorten(docInfo.join(' · '), 60),
-      fixable: true,
-    });
-  }
-
-  const revision = Number(elementText(core, 'cp:revision'));
-  const totalTime = Number(elementText(app, 'TotalTime'));
-  if ((Number.isFinite(revision) && revision > 1) || (Number.isFinite(totalTime) && totalTime > 0)) {
-    out.push({
-      id: 'docx.metadata.edit-history',
-      severity: 'info',
-      title: 'Edit count and editing time',
-      explanation: 'The file records how many times it was saved and how long it was open for editing.',
-      evidence: [revision > 1 ? `${revision} saves` : '', totalTime > 0 ? `${totalTime} minutes editing` : ''].filter(Boolean).join(', '),
-      fixable: true,
-    });
-  }
-
-  const customNames = startTags(custom, 'property').map((t) => attr(t, 'name') ?? '').filter(Boolean);
-  if (customNames.length > 0) {
-    out.push({
-      id: 'docx.metadata.custom',
-      severity: 'medium',
-      title: 'Custom hidden fields',
-      explanation: 'Companies and apps add their own hidden fields, like client or matter numbers.',
-      evidence: shorten(customNames.join(', '), 60),
-      fixable: true,
-    });
-  }
-  return out;
+  // 10. Secrets and ID numbers in the text, including deleted text and comments.
+  findings.push(
+    ...scanText([
+      ...stories.map((s) => ({ text: paragraphText(s.xml, 'w:p', 'w:t') + '\n' + paragraphText(s.xml, 'w:p', 'w:delText') })),
+      { text: paragraphText(commentsXml, 'w:p', 'w:t') },
+    ]),
+  );
+  return report;
 }

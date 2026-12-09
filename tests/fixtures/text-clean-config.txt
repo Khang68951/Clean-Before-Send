@@ -1,0 +1,6 @@
+# Example settings. Fill these in yourself.
+PASSWORD=<your password>
+API_KEY=xxxxxxxx
+DB_PASSWORD=${DB_PASSWORD}
+token: changeme
+The password must have at least 8 characters.

@@ -4,10 +4,10 @@ import Tool from '../components/Tool.astro';
 ---
 <Base
   title="Pre-send Check: check a file for hidden data before you send it"
-  description="Find hidden text, fake redactions, tracked changes, comments and author names in PDF and Word files. Get a clean copy. Runs in your browser; your file is never uploaded."
+  description="Find hidden text, fake redactions, tracked changes, hidden sheets, speaker notes, photo locations and passwords in your files. Get a clean copy. Runs in your browser; your file is never uploaded."
 >
   <h1>Check a file before you send it</h1>
-  <p class="lede">Find what your PDF or Word file is hiding: text under black boxes, tracked changes, comments and names. Then download a clean copy.</p>
+  <p class="lede">Find what your file is hiding: text under black boxes, tracked changes, hidden sheets, speaker notes, photo locations and passwords. Then download a clean copy.</p>
   <Tool />
 
   <div class="prose">
@@ -15,6 +15,10 @@ import Tool from '../components/Tool.astro';
     <ul>
       <li><strong>PDF:</strong> text still readable under black boxes, white or tiny text, text off the page, comments, attached files, hidden layers, author and other hidden details, earlier saved versions.</li>
       <li><strong>Word (.docx):</strong> tracked changes, comments, hidden text, author and company names, template paths, links to files on your computer, embedded files.</li>
+      <li><strong>Excel (.xlsx):</strong> hidden and "very hidden" sheets, hidden rows and columns with data, comments and notes, links to other workbooks, the folder the file was saved in, hidden names, pivot table source data.</li>
+      <li><strong>PowerPoint (.pptx):</strong> hidden slides, speaker notes, comments, things placed outside the slide, author names.</li>
+      <li><strong>Photos (JPEG, PNG, WebP, HEIC):</strong> the place a photo was taken, camera and serial number, owner names, small preview copies, text notes and AI prompts.</li>
+      <li><strong>Text in any of these, and text files:</strong> passwords, API keys, private keys, login tokens, card numbers, and ID numbers from the US, UK, Canada, Australia, New Zealand and Ireland.</li>
     </ul>
     <p>Every result is based on clear rules, not guesses. We also show what we did <em>not</em> check, so you know where to look yourself.</p>
     <p><a href="/how-it-works">See how to check that your file never leaves your device</a>.</p>

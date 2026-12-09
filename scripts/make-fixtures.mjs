@@ -1,6 +1,5 @@
 // Builds the test fixtures in tests/fixtures/. Run: npm run fixtures
 // Each check gets at least one "bad" file (must be flagged) and one "clean" file (must not be flagged).
-import { mkdir, writeFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import {
   BlendMode,
@@ -13,13 +12,11 @@ import {
   setTextRenderingMode,
 } from 'pdf-lib';
 
-const OUT = new URL('../tests/fixtures/', import.meta.url);
-await mkdir(OUT, { recursive: true });
-const FIXED_DATE = new Date('2024-01-02T03:04:05Z');
-
-async function save(name, bytes) {
-  await writeFile(new URL(name, OUT), bytes);
-}
+import { FIXED_DATE, appXml, coreXml, save } from './fixtures/common.mjs';
+import { imageFixtures } from './fixtures/images.mjs';
+import { pptxFixtures } from './fixtures/pptx.mjs';
+import { textFixtures } from './fixtures/text.mjs';
+import { xlsxFixtures } from './fixtures/xlsx.mjs';
 
 // ---------- PDF ----------
 
@@ -211,19 +208,9 @@ function appendIncrementalUpdate(bytes, doc) {
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-function coreXml({ creator = '', lastModifiedBy = '', revision = '1', title = '' } = {}) {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${title}</dc:title><dc:creator>${creator}</dc:creator><cp:lastModifiedBy>${lastModifiedBy}</cp:lastModifiedBy><cp:revision>${revision}</cp:revision><dcterms:created xsi:type="dcterms:W3CDTF">2024-01-02T03:04:05Z</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">2024-01-02T03:04:05Z</dcterms:modified></cp:coreProperties>`;
-}
-
-function appXml({ company = '', manager = '', template = 'Normal.dotm', totalTime = '0' } = {}) {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Template>${template}</Template><TotalTime>${totalTime}</TotalTime><Application>Microsoft Office Word</Application>${company ? `<Company>${company}</Company>` : ''}${manager ? `<Manager>${manager}</Manager>` : ''}</Properties>`;
-}
-
 async function buildDocx({ body, core = {}, app = {}, extraParts = {}, extraRels = '', extraTypes = '' }) {
   const zip = new JSZip();
-  const opts = { date: FIXED_DATE };
+  const opts = { date: FIXED_DATE, createFolders: false };
   zip.file(
     '[Content_Types].xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -389,4 +376,8 @@ async function docxFixtures() {
 
 await pdfFixtures();
 await docxFixtures();
+await xlsxFixtures();
+await pptxFixtures();
+await imageFixtures();
+await textFixtures();
 console.log('Fixtures written to tests/fixtures/');

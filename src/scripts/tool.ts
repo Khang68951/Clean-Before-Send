@@ -1,4 +1,6 @@
 import type { Finding, Report, Severity } from '../engine/types';
+import { whereText } from '../engine/where';
+import { profileById } from '../engine/profiles';
 import type { RenderResult, WorkerRequest, WorkerResponse } from '../worker/protocol';
 
 /** Distributive Omit, so each request type keeps its own fields. */
@@ -17,8 +19,36 @@ const FIX_HINTS: Record<string, string> = {
   'docx.white-text': 'To fix: select all text (Ctrl+A), set the font color to Automatic, then delete what you do not want.',
   'docx.tiny-text': 'To fix: select all text and look for tiny lines or dots, then delete them.',
   'docx.field-paths': 'To fix: select the field and press Ctrl+Shift+F9 to turn it into plain text.',
-  'docx.embedded-files': 'To fix: delete the embedded object, or paste it as a picture instead.',
   'docx.macros': 'To fix: save the file as .docx (not .docm) in Word.',
+  'xlsx.hidden-sheets': 'To fix: right-click any sheet tab, choose Unhide, and delete the sheets you do not want to send.',
+  'xlsx.very-hidden-sheets': 'To fix: copy only the sheets you need into a new workbook (right-click a tab > Move or Copy > (new book)).',
+  'xlsx.hidden-rows-cols': 'To fix: select all (Ctrl+A), right-click a row number and choose Unhide, do the same for columns, then delete what you do not want to send.',
+  'xlsx.external-links': 'To fix: in Excel, go to Data > Edit Links and choose Break Link.',
+  'xlsx.hidden-names': 'To fix: hidden names do not show in Name Manager. Copy your data and paste it as values (Paste Special > Values) into a new workbook.',
+  'xlsx.named-ranges': 'To check: open Formulas > Name Manager and delete names you do not need.',
+  'xlsx.pivot-cache': 'To fix: copy the pivot table, paste it as values on a new sheet, then delete the pivot table.',
+  'xlsx.data-connections': 'To fix: go to Data > Queries & Connections and delete the connections.',
+  'xlsx.macros': 'To fix: save the file as .xlsx (not .xlsm) in Excel.',
+  'pptx.hidden-slides': 'To fix: in the slide list, right-click each hidden slide and delete it.',
+  'pptx.off-slide': 'To fix: zoom out in Normal view, find the items outside the slide edges and delete them.',
+  'pptx.macros': 'To fix: save the file as .pptx (not .pptm) in PowerPoint.',
+};
+
+/** Hints shared by many finding types, matched by id. */
+function hintFor(id: string): string | undefined {
+  if (FIX_HINTS[id]) return FIX_HINTS[id];
+  if (id.endsWith('.embedded-files')) return 'To fix: delete the embedded object, or paste it as a picture instead.';
+  if (id.startsWith('secret.')) return 'To fix: delete it from the file. If it is real, change it or turn it off now, because it may already be copied.';
+  if (id === 'pii.email' || id === 'pii.phone') return 'To fix: delete the details of anyone who did not agree to share them.';
+  if (id.startsWith('pii.')) return 'To fix: delete the number, or keep only the last few digits.';
+  return undefined;
+}
+
+const CLEAN_NOTES: Record<string, string> = {
+  pdf: 'The clean copy is a picture of each page, like a printed and scanned copy. You will not be able to select or search its text.',
+  xlsx: 'The clean copy removes comments, notes and personal details. It does not unhide or delete sheets, rows or columns, so fix those yourself first.',
+  pptx: 'The clean copy removes speaker notes, comments and personal details. It does not delete hidden slides.',
+  image: 'The clean copy removes location, camera and other hidden details. The picture itself does not change.',
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -66,11 +96,15 @@ export function startTool(root: HTMLElement): void {
   const resetBtn = q<HTMLButtonElement>(root, '[data-reset]');
   const done = q<HTMLElement>(root, '[data-done]');
   const live = q<HTMLElement>(root, '[data-live]');
+  const profileSelect = q<HTMLSelectElement>(root, '[data-profile]');
+  const profileHelp = q<HTMLElement>(root, '[data-profile-help]');
+  const profileNote = q<HTMLElement>(root, '[data-profile-note]');
 
   let worker: Worker | null = null;
   let nextId = 1;
   const pending = new Map<number, { resolve: (m: WorkerResponse) => void; reject: (e: Error) => void; onProgress?: (d: number, t: number) => void }>();
   let report: Report | null = null;
+  let cleanable = false;
 
   function getWorker(): Worker {
     if (worker) return worker;
@@ -139,10 +173,11 @@ export function startTool(root: HTMLElement): void {
     setBusy(`Checking ${file.name}…`);
     try {
       const bytes = await file.arrayBuffer();
-      const res = await request({ type: 'analyze', name: file.name, bytes }, [bytes]);
+      const res = await request({ type: 'analyze', name: file.name, bytes, profile: profileSelect.value }, [bytes]);
       if (res.type !== 'report') throw new Error('Unexpected reply');
       report = res.report;
-      renderReport(res.report);
+      cleanable = res.cleanable;
+      renderReport(res.report, true);
       root.dataset.state = 'report';
     } catch (err) {
       root.dataset.state = 'idle';
@@ -152,7 +187,9 @@ export function startTool(root: HTMLElement): void {
     }
   }
 
-  function renderReport(r: Report): void {
+  function renderReport(r: Report, moveFocus: boolean): void {
+    groups.replaceChildren();
+    notChecked.replaceChildren();
     const counts = SEVERITY.map((s) => ({ ...s, n: r.findings.filter((f) => f.severity === s.key).length }));
     const total = r.findings.length;
     if (r.fileType === 'unknown') {
@@ -172,18 +209,17 @@ export function startTool(root: HTMLElement): void {
 
     for (const item of r.notChecked) notChecked.append(el('li', {}, item));
 
-    const canClean = r.fileType === 'pdf' || r.fileType === 'docx';
-    cleanBtn.hidden = !canClean;
+    profileNote.hidden = !r.profile;
+    profileNote.textContent = r.profile ? `Checked for: ${r.profile}. ${profileById(profileSelect.value).focus}` : '';
+
+    cleanBtn.hidden = !cleanable;
     reportBtn.hidden = r.fileType === 'unknown';
     changesChoice.hidden = !r.findings.some((f) => f.id === 'docx.tracked-changes');
-    cleanNote.hidden = r.fileType !== 'pdf';
-    cleanNote.textContent =
-      r.fileType === 'pdf'
-        ? 'The clean copy is a picture of each page, like a printed and scanned copy. You will not be able to select or search its text.'
-        : '';
+    cleanNote.textContent = cleanable ? (CLEAN_NOTES[r.fileType] ?? '') : '';
+    cleanNote.hidden = !cleanNote.textContent;
 
     reportBox.hidden = false;
-    reportBox.focus();
+    if (moveFocus) reportBox.focus();
     live.textContent = summary.textContent;
   }
 
@@ -198,12 +234,15 @@ export function startTool(root: HTMLElement): void {
     );
     item.dataset.severity = f.severity;
     item.dataset.id = f.id;
-    const where = [f.location?.page ? `Page ${f.location.page}` : '', f.location?.sheet ? `Sheet ${f.location.sheet}` : ''].filter(Boolean).join(' · ');
+    const where = whereText(f.location);
     if (where) item.append(el('p', { className: 'meta' }, `Where: ${where}`));
     if (f.evidence) item.append(el('p', { className: 'meta' }, 'Found: ', el('span', { className: 'evidence' }, f.evidence)));
     if (f.id === 'docx.tracked-changes') item.append(el('p', { className: 'meta fix' }, 'The clean copy removes these only if you choose "Accept all and clean" below.'));
     else if (f.fixable) item.append(el('p', { className: 'meta fix' }, 'The clean copy fixes this.'));
-    else if (FIX_HINTS[f.id]) item.append(el('p', { className: 'fix' }, FIX_HINTS[f.id] ?? ''));
+    else {
+      const hint = hintFor(f.id);
+      if (hint) item.append(el('p', { className: 'fix' }, hint));
+    }
 
     const page = f.location?.page;
     const bbox = f.location?.bbox;
@@ -288,6 +327,20 @@ export function startTool(root: HTMLElement): void {
     resetView();
     input.value = '';
     input.focus();
+  });
+
+  // Changing where the file is going re-rates the findings. The file is not checked again.
+  profileSelect.addEventListener('change', async () => {
+    profileHelp.textContent = profileById(profileSelect.value).focus;
+    if (!report) return;
+    try {
+      const res = await request({ type: 'profile', profile: profileSelect.value });
+      if (res.type !== 'report') throw new Error('Unexpected reply');
+      report = res.report;
+      renderReport(res.report, false);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Something went wrong.');
+    }
   });
 
   input.addEventListener('change', () => {

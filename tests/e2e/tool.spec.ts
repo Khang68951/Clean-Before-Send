@@ -77,7 +77,7 @@ test('Word: comments and metadata are removed by the clean copy', async ({ page 
 
 test('Unsupported files get an honest message', async ({ page }) => {
   await openTool(page);
-  await check(page, { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await check(page, { name: 'movie.mp4', mimeType: 'video/mp4', buffer: Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 1, 2, 0xff]) });
   await expect(page.locator('[data-summary]')).toContainText('cannot check this kind of file');
   await expect(page.locator('[data-clean]')).toBeHidden();
 });
@@ -115,6 +115,12 @@ test('Privacy: no request ever carries file data, and nothing goes to another si
   await expect(page.locator('canvas.page-view')).toBeVisible({ timeout: 30_000 });
   await cleanAndSave(page);
   await Promise.all([page.waitForEvent('download'), page.click('[data-report-pdf]')]);
+  // Excel, a photo with GPS and a text file with secrets, all named with the marker.
+  for (const [file, ext] of [['xlsx-secrets.xlsx', 'xlsx'], ['jpeg-gps.jpg', 'jpg'], ['text-ids.txt', 'txt']] as const) {
+    await page.click('[data-reset]');
+    await check(page, { name: `${MARKER}.${ext}`, mimeType: 'application/octet-stream', buffer: await readFile(fixture(file)) });
+    if (ext !== 'txt') await cleanAndSave(page);
+  }
 
   const origin = new URL(page.url()).origin;
   for (const r of requests) {
@@ -134,9 +140,77 @@ test('Keyboard: the file picker is reachable and has a visible focus style', asy
   await page.goto('/');
   await page.keyboard.press('Tab'); // brand
   await page.keyboard.press('Tab'); // nav link
+  await page.keyboard.press('Tab'); // "Where is this file going?"
+  await expect(page.locator('[data-profile]')).toBeFocused();
   await page.keyboard.press('Tab'); // file input
   const focused = page.locator('[data-input]');
   await expect(focused).toBeFocused();
   const outline = await page.locator('[data-drop]').evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).toBe('solid');
+});
+
+test('Excel: finds hidden sheets and comments; the clean copy removes comments only', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('xlsx-comments.xlsx'));
+  await expect(page.locator('.finding[data-id="xlsx.comments"]')).toContainText('The clean copy fixes this');
+  await expect(page.locator('[data-clean-note]')).toContainText('does not unhide');
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('xlsx-comments-clean.xlsx');
+  await page.click('[data-reset]');
+  await check(page, { name: clean.name, mimeType: 'application/octet-stream', buffer: clean.buffer });
+  await expect(page.locator('.finding')).toHaveCount(0);
+
+  await page.click('[data-reset]');
+  await check(page, fixture('xlsx-hidden-sheet.xlsx'));
+  await expect(page.locator('.finding[data-id="xlsx.hidden-sheets"] .fix')).toContainText('Unhide');
+});
+
+test('PowerPoint: speaker notes are found and removed', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('pptx-notes.pptx'));
+  const f = page.locator('.finding[data-id="pptx.speaker-notes"]');
+  await expect(f).toContainText('Where: Slide 1');
+  await expect(f).not.toContainText('layoffs');
+  const clean = await cleanAndSave(page);
+  await page.click('[data-reset]');
+  await check(page, { name: clean.name, mimeType: 'application/octet-stream', buffer: clean.buffer });
+  await expect(page.locator('.finding')).toHaveCount(0);
+});
+
+test('Photo: GPS is found without showing the exact spot; the clean copy has none', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('jpeg-gps.jpg'));
+  await expect(page.locator('.finding[data-id="image.gps"]')).toContainText('40.75, -73.99');
+  await expect(page.locator('[data-report]')).not.toContainText('40.7484');
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('jpeg-gps-clean.jpg');
+  await page.click('[data-reset]');
+  await check(page, { name: clean.name, mimeType: 'image/jpeg', buffer: clean.buffer });
+  await expect(page.locator('.finding')).toHaveCount(0);
+});
+
+test('Text file: secrets are found and never shown in full', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('text-api-keys.txt'));
+  await expect(page.locator('.finding[data-id="secret.api-key"]')).toBeVisible();
+  const html = await page.locator('[data-report]').innerHTML();
+  expect(html).not.toContain('AKIAABCDEFGHIJ7Q2X3Z');
+  expect(html).toContain('AKIA…');
+  await expect(page.locator('[data-clean]')).toBeHidden();
+});
+
+test('Profiles: where the file is going changes how serious findings are', async ({ page }) => {
+  await openTool(page);
+  await page.selectOption('[data-profile]', 'recruiting');
+  await expect(page.locator('[data-profile-help]')).toContainText('Contact details count as high risk');
+  await check(page, fixture('text-contacts.txt'));
+  await expect(page.locator('.finding[data-id="pii.email"]')).toHaveAttribute('data-severity', 'high');
+  await expect(page.locator('[data-profile-note]')).toContainText('Checked for: Sending a candidate profile');
+
+  // Changing it afterwards re-rates the same report without a new check, and focus stays put.
+  await page.focus('[data-profile]');
+  await page.selectOption('[data-profile]', 'general');
+  await expect(page.locator('.finding[data-id="pii.email"]')).toHaveAttribute('data-severity', 'info');
+  await expect(page.locator('[data-profile-note]')).toBeHidden();
+  await expect(page.locator('[data-profile]')).toBeFocused();
 });

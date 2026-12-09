@@ -1,29 +1,39 @@
 import JSZip from 'jszip';
-import { sniffKind } from './detect';
+import { decodeText, sniffKind } from './detect';
 import { analyzeDocx } from './docx/analyze';
+import { analyzeImage } from './image/analyze';
 import { analyzePdf, type PdfjsLike } from './pdf/analyze';
+import { analyzePptx } from './pptx/analyze';
+import { analyzeText } from './text/analyze';
+import { analyzeXlsx } from './xlsx/analyze';
 import type { Report } from './types';
 
-export type SupportedType = 'pdf' | 'docx';
+export type SupportedType = 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'image' | 'text';
 
 export interface EngineDeps {
   pdfjs: PdfjsLike;
 }
 
-/** Find what kind of file this is, looking inside zip containers. */
+/** Find what kind of file this is from its bytes, looking inside zip containers. */
 export async function detectType(bytes: Uint8Array): Promise<SupportedType | null> {
   const kind = sniffKind(bytes);
   if (kind === 'pdf') return 'pdf';
+  if (kind === 'jpeg' || kind === 'png' || kind === 'webp' || kind === 'heic') return 'image';
   if (kind === 'zip') {
     try {
       const zip = await JSZip.loadAsync(bytes);
       if (zip.file('word/document.xml')) return 'docx';
+      if (zip.file('xl/workbook.xml')) return 'xlsx';
+      if (zip.file('ppt/presentation.xml')) return 'pptx';
     } catch {
       return null;
     }
+    return null;
   }
-  return null;
+  return decodeText(bytes) !== null ? 'text' : null;
 }
+
+export const SUPPORTED_TEXT = 'PDF, Word, Excel, PowerPoint, pictures (JPEG, PNG, WebP, HEIC) and text files';
 
 export function unsupportedReport(fileName: string): Report {
   return {
@@ -34,7 +44,7 @@ export function unsupportedReport(fileName: string): Report {
         id: 'file.unsupported',
         severity: 'info',
         title: 'We cannot check this kind of file yet',
-        explanation: 'Right now we check PDF and Word (.docx) files. Nothing in this file was checked.',
+        explanation: `Right now we check ${SUPPORTED_TEXT}. Nothing in this file was checked.`,
         fixable: false,
       },
     ],
@@ -44,8 +54,13 @@ export function unsupportedReport(fileName: string): Report {
 }
 
 export async function analyzeFile(bytes: Uint8Array, fileName: string, deps: EngineDeps): Promise<Report> {
-  const type = await detectType(bytes);
-  if (type === 'pdf') return analyzePdf(deps.pdfjs, bytes, fileName);
-  if (type === 'docx') return analyzeDocx(bytes, fileName);
-  return unsupportedReport(fileName);
+  switch (await detectType(bytes)) {
+    case 'pdf': return analyzePdf(deps.pdfjs, bytes, fileName);
+    case 'docx': return analyzeDocx(bytes, fileName);
+    case 'xlsx': return analyzeXlsx(bytes, fileName);
+    case 'pptx': return analyzePptx(bytes, fileName);
+    case 'image': return analyzeImage(bytes, fileName);
+    case 'text': return analyzeText(decodeText(bytes) ?? '', fileName);
+    default: return unsupportedReport(fileName);
+  }
 }

@@ -3,19 +3,31 @@
  * The checker: drop zone, progress, report and actions.
  * All work happens in a Web Worker. Nothing is uploaded.
  */
+import { PROFILES, type ProfileId } from '../engine/profiles';
+
 interface Props {
   /** Short instruction shown inside the drop zone. */
   hint?: string;
+  /** Profile selected when the page loads (used by task pages). */
+  profile?: ProfileId;
 }
-const { hint = 'PDF or Word (.docx)' } = Astro.props;
+const { hint = 'PDF, Word, Excel, PowerPoint, pictures or text files', profile = 'general' } = Astro.props;
+const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 ---
 <section class="tool" aria-label="File checker" data-tool data-state="idle">
+  <div class="profile-field">
+    <label for="profile">Where is this file going?</label>
+    <select id="profile" name="profile" aria-describedby="profile-help" data-profile>
+      {PROFILES.map((p) => <option value={p.id} selected={p.id === selected?.id}>{p.label}</option>)}
+    </select>
+    <p id="profile-help" class="profile-help" data-profile-help>{selected?.focus}</p>
+  </div>
+
   <div class="drop" data-drop>
     <input
       class="visually-hidden"
       type="file"
       id="file-input"
-      accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       data-input
     />
     <label for="file-input" class="drop-label">
@@ -35,6 +47,7 @@ const { hint = 'PDF or Word (.docx)' } = Astro.props;
   <div class="report" data-report hidden tabindex="-1" aria-labelledby="report-heading">
     <h2 id="report-heading" data-report-heading>Report</h2>
     <p class="summary" data-summary></p>
+    <p class="profile-note" data-profile-note hidden></p>
     <div data-groups></div>
 
     <div class="actions" data-actions>
@@ -67,6 +80,17 @@ const { hint = 'PDF or Word (.docx)' } = Astro.props;
 </script>
 
 <style>
+  .profile-field { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin-block-end: 1.25rem; }
+  .profile-field label { font-weight: 700; }
+  .profile-field select {
+    font: inherit; font-size: max(1rem, 1em); min-block-size: 48px; padding: 0.5rem 0.75rem;
+    border: 1px solid #767676; border-radius: var(--radius); background: var(--paper); color: var(--ink);
+    max-inline-size: 100%;
+  }
+  .profile-field select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .profile-help { margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
+  .profile-note { margin: 0.25rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border-radius: var(--radius); }
+
   .drop {
     position: relative;
     border: 2px dashed var(--ink);
