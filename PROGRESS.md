@@ -30,13 +30,23 @@
   - Audit code SEO: không có lỗi chặn index; đã chặn rủi ro thiếu `SITE_URL` khi deploy.
   - Test: 188 Vitest, 36 Playwright (thêm kiểm tra metadata mọi trang, sitemap, link nội bộ, 404, hồ sơ mặc định, ô dán chữ). Lighthouse mobile đạt ngưỡng trên cả 12 trang.
 
+- **Phase 4 — phần của Claude** (2026-12-09): sẵn sàng deploy.
+  - `dist/_headers` sinh tự động khi build: CSP chặt (`connect-src 'self'`, không `unsafe-inline`/`unsafe-eval`), HSTS, nosniff, no-referrer, COOP, Permissions-Policy; cache `immutable` cho `/_astro/*`; `noindex` cho `*.pages.dev`.
+  - `.node-version`, `npm run verify:deploy -- https://ten-mien` (kiểm tra header, script lạ, http→https, www, `.html`, dấu `/` cuối, 404, robots, sitemap, canonical từng trang).
+  - `docs/launch-checklist.md`: hướng dẫn từng bước mua tên miền, Cloudflare Pages, gắn tên miền, tắt script Cloudflare tự chèn, Search Console, Bing.
+  - `docs/launch/`: bài Show HN, Product Hunt, 5 subreddit, 4 ảnh chụp màn hình (`node scripts/launch-screenshots.mjs`).
+  - Test: thêm 4 Playwright chạy công cụ dưới đúng CSP thật (40 Playwright tổng).
+
 ## Đang làm
-- Chưa bắt đầu Phase 4.
+- Phase 4 — chờ người dùng deploy (xem dưới).
 
 ## Chờ người dùng
-1. **Tên thật và tiểu sử ngắn** cho trang About và dòng "Written by" (đang là `AUTHOR_NAME_TODO` trong `src/data/site.ts`).
-2. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console (chưa có công cụ đo trước). Gộp trang nào không có ai tìm.
-3. **Khi thêm quảng cáo (Phase 5):** trang `/privacy` hiện ghi "không có quảng cáo, không cookie" — phải sửa trước khi bật AdSense.
+1. **Deploy** theo `docs/launch-checklist.md` mục 1–7: mua tên miền, tạo dự án Cloudflare Pages (đặt `SITE_URL`, `DEPLOY=1`), gắn tên miền + chuyển `www`, tắt Web Analytics/Rocket Loader/Email Obfuscation, chạy `npm run verify:deploy`, xác minh Search Console + Bing và gửi sitemap. Gửi lại tên miền và kết quả verify.
+2. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
+3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
+4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.
+5. **Khi thêm quảng cáo (Phase 5):** trang `/privacy` hiện ghi "không có quảng cáo, không cookie" — phải sửa trước khi bật AdSense; CSP phải thêm domain quảng cáo.
 
 ## Việc tiếp theo
-- Phase 4 (`PLAN.md` mục 6): chuẩn bị deploy (Cloudflare Pages, đặt `SITE_URL` + `DEPLOY=1`), kiểm tra sau deploy: `/about.html` chuyển về `/about`, 404 trả mã 404. Viết sẵn bài ra mắt nhưng **không tự đăng**.
+- Khi người dùng gửi tên miền + kết quả `verify:deploy`: sửa lỗi nếu có, thay `AUTHOR_NAME_TODO`.
+- Phase 5 (quảng cáo) cần người dùng đăng ký AdSense trước. Phase 6 (WebMCP) làm được ngay nếu người dùng muốn.
