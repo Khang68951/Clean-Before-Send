@@ -1,4 +1,6 @@
 ---
+import '../styles/global.css';
+
 interface Props {
   title: string;
   description: string;
@@ -17,6 +19,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <slot />
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">Pre-send Check</a>
+        <nav aria-label="Main">
+          <a href="/how-it-works">How it works</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>Runs in your browser. Your file never leaves your device.</span>
+        <a href="/how-it-works">Check this yourself</a>
+      </div>
+    </footer>
   </body>
 </html>

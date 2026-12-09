@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="How it works: your file never leaves your device | Pre-send Check"
+  description="Pre-send Check reads your file inside your own browser. Here is how to prove it yourself in two minutes: go offline, or watch the Network tab."
+>
+  <div class="prose">
+    <h1>How it works</h1>
+    <p class="lede">Pre-send Check reads your file inside your own browser. The file is never uploaded. You do not have to trust us on this. You can check it yourself.</p>
+
+    <h2>What happens when you drop a file</h2>
+    <ol>
+      <li>Your browser opens the file from your computer, like any app would.</li>
+      <li>A part of this page called a Web Worker reads the file. It runs on your device, in the background.</li>
+      <li>The worker looks for hidden data using fixed rules. For example: "Is there text under a filled box that was drawn after it?"</li>
+      <li>You see the report. If you ask for a clean copy, the worker builds it on your device and your browser saves it.</li>
+    </ol>
+    <p>We do not have a server that receives files. We do not use analytics or tracking scripts.</p>
+
+    <h2>Test 1: go offline</h2>
+    <ol>
+      <li>Open the <a href="/">checker</a> and wait a few seconds for the page to finish loading.</li>
+      <li>Turn off Wi-Fi, unplug the network cable, or turn on airplane mode.</li>
+      <li>Drop a file into the checker. It still works, because nothing needs the internet.</li>
+    </ol>
+
+    <h2>Test 2: watch the Network tab</h2>
+    <ol>
+      <li>Open the <a href="/">checker</a>.</li>
+      <li>Press <kbd>F12</kbd> (or <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>I</kbd> on a Mac) and open the <strong>Network</strong> tab.</li>
+      <li>Drop a file into the checker.</li>
+      <li>Look at the list. You will not see your file being sent. You may see the page load its own font files, which it uses to draw PDF pages for the clean copy.</li>
+    </ol>
+
+    <h2>What the clean copy does</h2>
+    <ul>
+      <li><strong>PDF:</strong> we draw each page as a picture and put the pictures in a new PDF. It is like printing the file and scanning it. Hidden text, comments, attachments, metadata and old versions do not survive. The downside: you cannot select or search the text.</li>
+      <li><strong>Word:</strong> we remove comments, author and company names, and other personal details. We never accept tracked changes unless you choose "Accept all and clean".</li>
+    </ul>
+
+    <h2>What we cannot promise</h2>
+    <p>This tool helps you check. It cannot promise a file is 100% safe. Each report lists what we did not check, such as text inside pictures. Always read your file before you send it.</p>
+  </div>
+</Base>

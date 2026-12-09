@@ -1,0 +1,88 @@
+%PDF-1.7
+%
+
+1 0 obj
+<<
+/Type /Pages
+/Kids [ 4 0 R ]
+/Count 1
+>>
+endobj
+
+2 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/Names <<
+/JavaScript <<
+/Names [ (init) 6 0 R ]
+>>
+>>
+>>
+endobj
+
+3 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+
+4 0 obj
+<<
+/Type /Page
+/Parent 1 0 R
+/Resources <<
+/Font <<
+/Helvetica-7098480789 3 0 R
+>>
+/XObject <<
+>>
+/ExtGState <<
+>>
+>>
+/MediaBox [ 0 0 612 792 ]
+/Annots [ ]
+/Contents [ 5 0 R ]
+>>
+endobj
+
+5 0 obj
+<<
+/Filter /FlateDecode
+/Length 140
+>>
+stream
+xœ-‹1
+BADûœ"µ &ù»É.ˆ…º!ùŠ¢…"ß¬H23¼yÂÚ°ßë‹İtÿLïëé87ª%²R‘ı’Ğ÷À?”Ñ$Ğ°ÌI‹V„şÎ¡¦£‰n•u#dÑEbµî‘Jt}Å–‚Í¦!±ªcìr4C°-˜Asä¶B¿Ï 9àÇ¦&_
+endstream
+endobj
+
+6 0 obj
+<<
+/S /JavaScript
+/JS (app.alert("hi");)
+>>
+endobj
+
+xref
+0 7
+0000000000 65535 f 
+0000000016 00000 n 
+0000000076 00000 n 
+0000000181 00000 n 
+0000000279 00000 n 
+0000000474 00000 n 
+0000000687 00000 n 
+
+trailer
+<<
+/Size 7
+/Root 2 0 R
+>>
+
+startxref
+747
+%%EOF

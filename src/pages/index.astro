@@ -1,12 +1,22 @@
 ---
 import Base from '../layouts/Base.astro';
+import Tool from '../components/Tool.astro';
 ---
 <Base
-  title="Pre-send Check: check any file before you send it"
-  description="Find hidden data in PDF, Word, Excel and photo files before you share them. Runs in your browser. Your file never leaves your device."
+  title="Pre-send Check: check a file for hidden data before you send it"
+  description="Find hidden text, fake redactions, tracked changes, comments and author names in PDF and Word files. Get a clean copy. Runs in your browser; your file is never uploaded."
 >
-  <main>
-    <h1>Check any file before you send it</h1>
-    <p>Your file never leaves your device. Works offline.</p>
-  </main>
+  <h1>Check a file before you send it</h1>
+  <p class="lede">Find what your PDF or Word file is hiding: text under black boxes, tracked changes, comments and names. Then download a clean copy.</p>
+  <Tool />
+
+  <div class="prose">
+    <h2>What we check</h2>
+    <ul>
+      <li><strong>PDF:</strong> text still readable under black boxes, white or tiny text, text off the page, comments, attached files, hidden layers, author and other hidden details, earlier saved versions.</li>
+      <li><strong>Word (.docx):</strong> tracked changes, comments, hidden text, author and company names, template paths, links to files on your computer, embedded files.</li>
+    </ul>
+    <p>Every result is based on clear rules, not guesses. We also show what we did <em>not</em> check, so you know where to look yourself.</p>
+    <p><a href="/how-it-works">See how to check that your file never leaves your device</a>.</p>
+  </div>
 </Base>

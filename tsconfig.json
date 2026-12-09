@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "node_modules", ".lighthouseci", "test-results", "playwright-report"],
+  "exclude": ["dist", "public", "node_modules", ".lighthouseci", "test-results", "playwright-report"],
   "compilerOptions": {
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
