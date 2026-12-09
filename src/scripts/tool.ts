@@ -1,6 +1,7 @@
 import type { Finding, Report, Severity } from '../engine/types';
 import { whereText } from '../engine/where';
 import { profileById } from '../engine/profiles';
+import { registerAgentTools } from './agent-tools';
 import type { RenderResult, WorkerRequest, WorkerResponse } from '../worker/protocol';
 
 /** Distributive Omit, so each request type keeps its own fields. */
@@ -342,17 +343,34 @@ export function startTool(root: HTMLElement): void {
   });
 
   // Changing where the file is going re-rates the findings. The file is not checked again.
-  profileSelect.addEventListener('change', async () => {
+  async function applyDestination(): Promise<Report | null> {
     profileHelp.textContent = profileById(profileSelect.value).focus;
-    if (!report) return;
-    try {
-      const res = await request({ type: 'profile', profile: profileSelect.value });
+    if (!report) return null;
+    const res = await request({ type: 'profile', profile: profileSelect.value });
+    if (res.type !== 'report') throw new Error('Unexpected reply');
+    report = res.report;
+    renderReport(res.report, false);
+    return report;
+  }
+
+  profileSelect.addEventListener('change', () => {
+    applyDestination().catch((err: unknown) => showError(err instanceof Error ? err.message : 'Something went wrong.'));
+  });
+
+  // Tools for AI agents in the browser (WebMCP). Does nothing where it is not supported.
+  registerAgentTools({
+    async scanText(text, destination, signal) {
+      signal.throwIfAborted();
+      const res = await request({ type: 'scan-text', text, profile: destination });
+      signal.throwIfAborted();
       if (res.type !== 'report') throw new Error('Unexpected reply');
-      report = res.report;
-      renderReport(res.report, false);
-    } catch (err) {
-      showError(err instanceof Error ? err.message : 'Something went wrong.');
-    }
+      return res.report;
+    },
+    currentReport: () => report,
+    async setDestination(destination) {
+      profileSelect.value = destination;
+      return applyDestination();
+    },
   });
 
   input.addEventListener('change', () => {

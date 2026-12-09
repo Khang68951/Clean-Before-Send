@@ -14,6 +14,7 @@ import { cleanImage, imageExtension } from '../engine/image/clean';
 import { MIME } from '../engine/ooxml';
 import { cleanPptx } from '../engine/pptx/clean';
 import { applyProfile } from '../engine/profiles';
+import { analyzeText } from '../engine/text/analyze';
 import { cleanXlsx } from '../engine/xlsx/clean';
 import { PDFJS_SAFE_PARAMS, type PdfjsLike } from '../engine/pdf/analyze';
 import { buildImagePdf, type RasterPage } from '../engine/pdf/clean';
@@ -206,6 +207,12 @@ async function handle(msg: WorkerRequest): Promise<void> {
       const report = applyProfile(base, msg.profile);
       current = { name: msg.name, bytes, base, report, cleanable };
       post({ type: 'report', id: msg.id, report, cleanable });
+      return;
+    }
+    case 'scan-text': {
+      // For AI agents (WebMCP): checks text without touching the file the user is looking at.
+      const report = applyProfile(analyzeText(msg.text, 'text.txt'), msg.profile);
+      post({ type: 'report', id: msg.id, report, cleanable: false });
       return;
     }
     case 'profile': {

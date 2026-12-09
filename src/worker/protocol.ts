@@ -5,6 +5,8 @@ export type WorkerRequest =
   | { type: 'warmup' }
   | { type: 'analyze'; id: number; name: string; bytes: ArrayBuffer; profile: string }
   | { type: 'profile'; id: number; profile: string }
+  /** Checks text given by an AI agent; does not replace the file the user is checking. */
+  | { type: 'scan-text'; id: number; text: string; profile: string }
   | { type: 'render'; id: number; page: number; boxes: [number, number, number, number][]; maxWidth: number }
   | { type: 'clean'; id: number; acceptTrackedChanges: boolean }
   | { type: 'report-pdf'; id: number };

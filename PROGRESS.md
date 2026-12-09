@@ -43,6 +43,13 @@
   - `docs/adsense-settings.md`: các bước trong bảng điều khiển AdSense (tắt Auto ads, tạo 2 ô, Privacy & messaging, kiểm tra sau khi bật).
   - Test: 195 Vitest, 46 Playwright (thêm bản build có quảng cáo với script Google giả: vị trí, CLS, thời điểm tải, riêng tư). Lighthouse đạt trên 12 trang (khi tắt quảng cáo).
 
+- **Phase 6** (2026-12-10): WebMCP.
+  - 3 tool cho AI agent trong trình duyệt (chỉ bật khi trình duyệt hỗ trợ): `scan_text_for_secrets`, `get_file_report`, `set_destination`. Kết quả đã che bớt, không có tên file, kèm `notChecked`.
+  - Header `Origin-Trial` tự thêm khi có `WEBMCP_ORIGIN_TRIAL_TOKEN`. Trang `/how-it-works` giải thích cho người dùng.
+  - Test: 12 unit mới (tổng 200 Vitest), 4 Playwright dùng API WebMCP thật của Chromium (tổng 50). Lighthouse Agentic Browsing 100.
+  - `docs/webmcp.md`: cách đăng ký origin trial.
+- **Đổi tên** (2026-12-10): Clean Before Send, `cleanbeforesend.com`, repo `Khang68951/Clean-Before-Send`.
+
 ## Đang làm
 - Phase 4–5 — chờ người dùng deploy và đăng ký AdSense (xem dưới).
 
@@ -52,7 +59,9 @@
 3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
 4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.
 5. **AdSense (sau khi site chạy):** làm theo `docs/adsense-settings.md`. Sau khi bật, gửi Claude lỗi CSP trong console (nếu có) và điểm PageSpeed mobile (phải ≥ 90).
+6. **WebMCP origin trial (tùy chọn):** đăng ký theo `docs/webmcp.md`, đặt `WEBMCP_ORIGIN_TRIAL_TOKEN` trên Cloudflare.
 
 ## Việc tiếp theo
 - Khi người dùng gửi tên miền + kết quả `verify:deploy`: sửa lỗi nếu có, thay `AUTHOR_NAME_TODO`.
-- Phase 6 (WebMCP) làm được ngay.
+- Hết các Phase trong `PLAN.md`. Sau ra mắt: vòng lặp hằng tuần (`PLAN.md` mục 9).
+- Chờ người dùng quyết: có thiết kế API thu phí cho agent không (`PLAN.md` 8.4).

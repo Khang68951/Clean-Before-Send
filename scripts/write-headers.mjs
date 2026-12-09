@@ -63,6 +63,14 @@ if (adUnits && clients.size === 0) {
 }
 
 const ads = adUnits;
+
+// Chrome origin trial for WebMCP (tools for AI agents). Without a token, WebMCP only works
+// for people who turned on the testing flag. The token is public by design.
+const trialToken = (process.env.WEBMCP_ORIGIN_TRIAL_TOKEN ?? '').trim();
+if (trialToken && !/^[A-Za-z0-9+/=]{40,}$/.test(trialToken)) {
+  console.error('[headers] WEBMCP_ORIGIN_TRIAL_TOKEN does not look like an origin trial token.');
+  process.exit(1);
+}
 const CSP = buildCsp({ styleHashes: [...styleHashes], ads });
 
 const lines = [
@@ -77,6 +85,7 @@ const lines = [
   `  Cross-Origin-Opener-Policy: ${ads ? 'same-origin-allow-popups' : 'same-origin'}`,
   `  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()${ads ? '' : ', browsing-topics=()'}`,
   '  Strict-Transport-Security: max-age=31536000',
+  ...(trialToken ? [`  Origin-Trial: ${trialToken}`] : []),
   '',
   '# File names contain a content hash, so they can be cached forever.',
   '/_astro/*',
@@ -110,4 +119,4 @@ if (clients.size === 1) {
   await rm(adsTxt, { force: true });
 }
 
-console.log(`[headers] _headers written (${ads ? 'ads ON' : 'ads off'}${clients.size ? ', ads.txt written' : ''}; ${styleHashes.size} inline style hash${styleHashes.size === 1 ? '' : 'es'}).`);
+console.log(`[headers] _headers written (${ads ? 'ads ON' : 'ads off'}${trialToken ? ', WebMCP trial token' : ''}${clients.size ? ', ads.txt written' : ''}; ${styleHashes.size} inline style hash${styleHashes.size === 1 ? '' : 'es'}).`);
