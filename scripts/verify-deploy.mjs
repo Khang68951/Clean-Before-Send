@@ -8,7 +8,7 @@ if (!arg || !/^(https:\/\/|http:\/\/localhost[:/])/.test(arg)) {
   process.exit(2);
 }
 const BASE = new URL(arg).origin;
-const HEADERS = { 'user-agent': 'pre-send-check-deploy-verify' };
+const HEADERS = { 'user-agent': 'clean-before-send-deploy-verify' };
 
 let failed = 0;
 let warned = 0;

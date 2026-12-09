@@ -3,16 +3,16 @@
 Submit at news.ycombinator.com/submit. Put the URL in the URL field and the text below in the text field.
 HN shows no formatting except blank lines between paragraphs and `*italics*`; lists are plain lines.
 
-**Title** (78 characters):
+**Title** (75 characters, limit 80):
 
 ```
-Show HN: Pre-send Check – find hidden text and metadata in files before sending
+Show HN: Clean Before Send – find hidden data in files before you send them
 ```
 
 **URL:**
 
 ```
-https://YOUR-DOMAIN.com
+https://cleanbeforesend.com
 ```
 
 **Text:**
@@ -20,7 +20,7 @@ https://YOUR-DOMAIN.com
 ```
 Hi HN, I'm [YOUR NAME]. [1–2 sentences about you.]
 
-Pre-send Check looks inside a file for things you didn't mean to send: text that is still there under a black box in a PDF, tracked changes and comments in Word, hidden and "very hidden" sheets in Excel, speaker notes in PowerPoint, GPS in photos, and API keys or ID numbers in any of them. It then offers a clean copy.
+Clean Before Send looks inside a file for things you didn't mean to send: text that is still there under a black box in a PDF, tracked changes and comments in Word, hidden and "very hidden" sheets in Excel, speaker notes in PowerPoint, GPS in photos, and API keys or ID numbers in any of them. It then offers a clean copy.
 
 Everything runs in your browser. The file is read in a Web Worker and never uploaded. The page is sent with a Content-Security-Policy of connect-src 'self', so the page itself can't send your file to another server, and you can watch the Network tab to check.
 
@@ -41,5 +41,5 @@ What I'd most like to hear: files where it misses something or flags something t
 
 ## Notes for you
 - Check before posting that every claim above is still true on the live site (e.g. that you have not added ads or analytics yet).
-- Source code: the GitHub repo is public. If you want to link it, add a line: `Source: https://github.com/Khang68951/Pre-send-Check`. The repo has no license file yet, so do not call it "open source" unless you add one.
+- Source code: the GitHub repo is public. If you want to link it, add a line: `Source: https://github.com/Khang68951/Clean-Before-Send`. The repo has no license file yet, so do not call it "open source" unless you add one.
 - Reply to every question in a plain, friendly way. If someone finds a bug, thank them and say when it will be fixed. Do not argue about votes.

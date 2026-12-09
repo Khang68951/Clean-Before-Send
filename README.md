@@ -1,4 +1,4 @@
-# Pre-send Check
+# Clean Before Send
 
 Free browser tool: drop a file, see what it leaks (hidden text, metadata, tracked changes, secrets), and download a clean copy. Everything runs in your browser. Your file never leaves your device.
 

@@ -10,7 +10,7 @@ Không ai (kể cả Claude) cần mật khẩu, thông tin ngân hàng hay gi�
 - Nên chờ đến khi site có chút lượt truy cập thật. Google có thể từ chối site quá mới hoặc ít nội dung; nếu bị từ chối, sửa theo lý do Google đưa rồi gửi lại.
 
 ## Bước 1. Đăng ký và xác minh site
-1. Vào adsense.google.com, đăng ký bằng tài khoản Google của bạn, thêm site `TEN-MIEN-CUA-BAN.com`.
+1. Vào adsense.google.com, đăng ký bằng tài khoản Google của bạn, thêm site `cleanbeforesend.com`.
 2. Google cho bạn mã nhà xuất bản dạng `ca-pub-` + 16 chữ số.
 3. Cloudflare Pages → dự án → *Settings* → *Environment variables* (Production) → thêm:
    | Tên | Giá trị |
@@ -20,7 +20,7 @@ Không ai (kể cả Claude) cần mật khẩu, thông tin ngân hàng hay gi�
 5. Lúc này site có thẻ `<meta name="google-adsense-account">` và file `/ads.txt`, **nhưng chưa tải quảng cáo nào**. CSP vẫn chặt như cũ.
 6. Trong AdSense, chọn cách xác minh **"Meta tag"** (hoặc **"ads.txt snippet"**), bấm *Verify*, rồi *Request review*.
 
-**Xong khi:** `npm run verify:deploy -- https://TEN-MIEN-CUA-BAN.com` có dòng `PASS ads.txt lists ca-pub-…`. Chờ Google duyệt (thường vài ngày đến vài tuần).
+**Xong khi:** `npm run verify:deploy -- https://cleanbeforesend.com` có dòng `PASS ads.txt lists ca-pub-…`. Chờ Google duyệt (thường vài ngày đến vài tuần).
 
 ## Bước 2. Sau khi được duyệt: tắt Auto ads
 *Ads* → *By site* → bút chì cạnh tên miền:
@@ -58,10 +58,10 @@ Thiếu một trong hai số, hoặc sai định dạng → build báo lỗi, kh
 Thông báo đồng ý do script của Google tự hiện; không cần sửa code.
 
 ## Bước 6. Kiểm tra sau khi bật
-1. `npm run verify:deploy -- https://TEN-MIEN-CUA-BAN.com` → `All checks passed`.
+1. `npm run verify:deploy -- https://cleanbeforesend.com` → `All checks passed`.
 2. Mở site bằng Chrome, F12 → *Console*, mở một trang công cụ, thả một file, cuộn xuống báo cáo và cuối trang. Nếu thấy dòng có chữ **"Content Security Policy"** hoặc **"Refused to"**, chép nguyên dòng gửi Claude: đó là một tên miền Google cần thêm vào `scripts/csp.mjs`.
 3. Ô quảng cáo trống vài ngày đầu là bình thường. Trống lâu + có lỗi CSP ở console → làm như mục 2.
-4. Đo tốc độ: pagespeed.web.dev → dán `https://TEN-MIEN-CUA-BAN.com/check-pdf-redaction` → tab *Mobile*. Điểm Performance phải **≥ 90**. Nếu thấp hơn, gửi Claude kết quả.
+4. Đo tốc độ: pagespeed.web.dev → dán `https://cleanbeforesend.com/check-pdf-redaction` → tab *Mobile*. Điểm Performance phải **≥ 90**. Nếu thấp hơn, gửi Claude kết quả.
 
 ## Không bao giờ làm
 - Không tự bấm vào quảng cáo của mình, không nhờ người khác bấm (Google sẽ khóa tài khoản).

@@ -4,7 +4,7 @@
  */
 import type { ProfileId } from '../engine/profiles';
 
-export const SITE_NAME = 'Pre-send Check';
+export const SITE_NAME = 'Clean Before Send';
 
 /** Real author name goes here once the user provides it (PROGRESS.md, "Chờ người dùng"). */
 export const AUTHOR_NAME = 'AUTHOR_NAME_TODO';

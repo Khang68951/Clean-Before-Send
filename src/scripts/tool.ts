@@ -108,7 +108,7 @@ export function startTool(root: HTMLElement): void {
 
   function getWorker(): Worker {
     if (worker) return worker;
-    worker = new Worker(new URL('../worker/engine.worker.ts', import.meta.url), { type: 'module', name: 'pre-send-check' });
+    worker = new Worker(new URL('../worker/engine.worker.ts', import.meta.url), { type: 'module', name: 'clean-before-send' });
     worker.addEventListener('message', (e: MessageEvent<WorkerResponse>) => {
       const msg = e.data;
       if (msg.type === 'ready') {

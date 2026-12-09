@@ -57,7 +57,7 @@ export async function buildReportPdf(report: Report): Promise<Uint8Array> {
     y -= opts.gap ?? 0;
   };
 
-  write('Pre-send Check report', { font: bold, size: 18, gap: 6 });
+  write('Clean Before Send report', { font: bold, size: 18, gap: 6 });
   write(`File: ${report.fileName}`);
   write(`Checked: ${new Date(report.checkedAt).toUTCString()}`, { gap: report.profile ? 0 : 10 });
   if (report.profile) write(`Checked for: ${report.profile}`, { gap: 10 });

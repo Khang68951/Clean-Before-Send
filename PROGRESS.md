@@ -11,7 +11,7 @@
   - Test: 63 Vitest (mỗi kiểm tra có test phát hiện + test không báo nhầm), 9 Playwright (luồng PDF/Word, kiểm tra lại bản sạch, offline, riêng tư, bàn phím). 31 fixture tạo bằng `npm run fixtures`.
   - Lighthouse mobile: performance 99–100, a11y/best-practices/SEO 100; LCP ~0,9 s, CLS 0, TBT ≤ 97 ms. (INP thật cần đo bằng `web-vitals` sau khi ra mắt.)
 
-- **Bảo trì** (2026-12-09): Node 22.23.5, Astro 7.4.14, @lhci/cli 0.16.1; hết cảnh báo bảo mật của Astro. Repo: github.com/Khang68951/Pre-send-Check.
+- **Bảo trì** (2026-12-09): Node 22.23.5, Astro 7.4.14, @lhci/cli 0.16.1; hết cảnh báo bảo mật của Astro. Repo: github.com/Khang68951/Clean-Before-Send.
 
 - **Phase 2** (2026-12-09): Excel, PowerPoint, ảnh, file chữ, quét bí mật, hồ sơ theo nghề.
   - Excel: sheet ẩn và "very hidden", hàng/cột ẩn có dữ liệu, comment/note (cả threaded), liên kết workbook khác (đường dẫn + giá trị lưu sẵn), đường dẫn thư mục lưu file, named range (ẩn/thường), pivot cache, data connection, link nội bộ, file nhúng, macro, metadata. Bản sạch: comment, metadata, đường dẫn.
@@ -47,7 +47,7 @@
 - Phase 4–5 — chờ người dùng deploy và đăng ký AdSense (xem dưới).
 
 ## Chờ người dùng
-1. **Deploy** theo `docs/launch-checklist.md` mục 1–7: mua tên miền, tạo dự án Cloudflare Pages (đặt `SITE_URL`, `DEPLOY=1`), gắn tên miền + chuyển `www`, tắt Web Analytics/Rocket Loader/Email Obfuscation, chạy `npm run verify:deploy`, xác minh Search Console + Bing và gửi sitemap. Gửi lại tên miền và kết quả verify.
+1. **Deploy** theo `docs/launch-checklist.md` mục 2–7 (tên miền `cleanbeforesend.com` đã mua, đã dùng nameserver Cloudflare): tạo dự án Cloudflare Pages từ repo `Clean-Before-Send` (không cần biến môi trường), gắn tên miền + chuyển `www`, tắt Web Analytics/Rocket Loader/Email Obfuscation, chạy `npm run verify:deploy`, xác minh Search Console + Bing và gửi sitemap. Gửi lại tên miền và kết quả verify.
 2. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
 3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
 4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.

@@ -7,18 +7,17 @@ Không ai (kể cả Claude) cần mật khẩu hay thông tin thẻ của bạn
 
 ---
 
-## 1. Mua tên miền
+## 1. Tên miền ✅
 
-1. Chọn tên `.com` ngắn, dễ đọc, không gắn với một nước (ví dụ kiểu `presendcheck.com`). Tránh dấu gạch ngang và số.
-2. Mua ở **Cloudflare Registrar** (dash.cloudflare.com → *Domain Registration* → *Register Domains*). Mua ở đây thì DNS đã nằm sẵn trong Cloudflare, bớt một bước. Mua ở nơi khác cũng được, nhưng phải đổi nameserver sang Cloudflare.
-3. Bật tự động gia hạn.
+Đã mua `cleanbeforesend.com` (09/12/2026). Nhớ bật **tự động gia hạn**.
+Nếu mua ở nơi khác Cloudflare: thêm site vào Cloudflare (*Add a domain*) rồi đổi nameserver ở nơi mua sang 2 nameserver Cloudflare đưa.
 
 **Xong khi:** tên miền hiện trong danh sách *Websites* của Cloudflare với trạng thái *Active*.
 
 ## 2. Tạo dự án Cloudflare Pages từ repo GitHub
 
 1. dash.cloudflare.com → *Workers & Pages* → *Create* → tab *Pages* → *Connect to Git* (hoặc *Import an existing Git repository*).
-2. Cho Cloudflare truy cập GitHub, **chỉ chọn repo `Pre-send-Check`** (không cần cấp quyền mọi repo).
+2. Cho Cloudflare truy cập GitHub, **chỉ chọn repo `Clean-Before-Send`** (không cần cấp quyền mọi repo).
 3. Cài đặt build:
    | Mục | Giá trị |
    |---|---|
@@ -26,26 +25,19 @@ Không ai (kể cả Claude) cần mật khẩu hay thông tin thẻ của bạn
    | Framework preset | `Astro` |
    | Build command | `npm run build` |
    | Build output directory | `dist` |
-4. *Environment variables* (cho **Production**, và cả **Preview** nếu có ô riêng):
-   | Tên | Giá trị |
-   |---|---|
-   | `SITE_URL` | `https://TEN-MIEN-CUA-BAN.com` (không có `/` ở cuối, không có `www`) |
-   | `DEPLOY` | `1` |
-
-   Phiên bản Node lấy từ file `.node-version` trong repo, không cần đặt thêm.
+4. *Environment variables*: **không cần đặt gì**. Địa chỉ `https://cleanbeforesend.com` đã nằm trong code; Node lấy từ file `.node-version`. (Quảng cáo sau này mới cần biến môi trường, xem `docs/adsense-settings.md`.)
 5. *Save and Deploy*. Đợi build xong (khoảng 1–2 phút).
 
 **Xong khi:** mở được địa chỉ `https://<ten-du-an>.pages.dev` và thấy trang chủ.
-Nếu build báo lỗi `SITE_URL must be set for a deploy build` → bạn quên bước 4.
 
 ## 3. Gắn tên miền
 
-1. Trong dự án Pages → *Custom domains* → *Set up a custom domain* → nhập `TEN-MIEN-CUA-BAN.com` → làm theo hướng dẫn.
-2. Làm thêm một lần nữa với `www.TEN-MIEN-CUA-BAN.com`.
-3. Cho `www` chuyển về tên miền chính: vào tên miền trong Cloudflare → *Rules* → *Redirect Rules* → *Create rule* → chọn mẫu **"Redirect from WWW to root"** (hoặc tự tạo: hostname là `www.TEN-MIEN-CUA-BAN.com` → chuyển tới `https://TEN-MIEN-CUA-BAN.com${uri}`, mã **301**, giữ query string).
+1. Trong dự án Pages → *Custom domains* → *Set up a custom domain* → nhập `cleanbeforesend.com` → làm theo hướng dẫn.
+2. Làm thêm một lần nữa với `www.cleanbeforesend.com`.
+3. Cho `www` chuyển về tên miền chính: vào tên miền trong Cloudflare → *Rules* → *Redirect Rules* → *Create rule* → chọn mẫu **"Redirect from WWW to root"** (hoặc tự tạo: hostname là `www.cleanbeforesend.com` → chuyển tới `https://cleanbeforesend.com${uri}`, mã **301**, giữ query string).
 4. *SSL/TLS* → *Edge Certificates* → bật **Always Use HTTPS**.
 
-**Xong khi:** gõ `http://www.TEN-MIEN-CUA-BAN.com/about` thì trình duyệt tự về `https://TEN-MIEN-CUA-BAN.com/about`.
+**Xong khi:** gõ `http://www.cleanbeforesend.com/about` thì trình duyệt tự về `https://cleanbeforesend.com/about`.
 
 ## 4. Tắt các thứ Cloudflare tự chèn vào trang
 
@@ -64,7 +56,7 @@ Trang có chính sách bảo mật chặt (CSP). Cloudflare chèn script thì sc
 Trên máy bạn, trong thư mục dự án:
 
 ```
-npm run verify:deploy -- https://TEN-MIEN-CUA-BAN.com
+npm run verify:deploy -- https://cleanbeforesend.com
 ```
 
 Script chỉ đọc các trang công khai của site bạn. Nó kiểm tra:
@@ -80,17 +72,17 @@ Thêm 1 phút kiểm tra bằng tay: mở site trên điện thoại, thả th�
 
 ## 6. Google Search Console
 
-1. search.google.com/search-console → *Add property* → chọn **Domain** → nhập `TEN-MIEN-CUA-BAN.com`.
+1. search.google.com/search-console → *Add property* → chọn **Domain** → nhập `cleanbeforesend.com`.
 2. Google đưa một bản ghi TXT. Nếu Google đề nghị tự xác minh qua Cloudflare thì đồng ý; không thì vào Cloudflare → *DNS* → *Add record* → loại `TXT`, tên `@`, nội dung là chuỗi Google đưa.
 3. Sau khi xác minh: *Sitemaps* → nhập `sitemap.xml` → *Submit*.
-4. *URL inspection* → dán `https://TEN-MIEN-CUA-BAN.com/` → *Request indexing*. Làm thêm cho 2–3 trang công cụ quan trọng.
+4. *URL inspection* → dán `https://cleanbeforesend.com/` → *Request indexing*. Làm thêm cho 2–3 trang công cụ quan trọng.
 
 **Xong khi:** mục Sitemaps ghi *Success* và số trang phát hiện = 11.
 
 ## 7. Bing Webmaster Tools
 
 1. bing.com/webmasters → đăng nhập → chọn **Import from Google Search Console** (nhanh nhất, tự lấy cả sitemap).
-2. Nếu không import được: thêm site thủ công, xác minh bằng bản ghi CNAME/TXT trong Cloudflare DNS, rồi gửi `https://TEN-MIEN-CUA-BAN.com/sitemap.xml`.
+2. Nếu không import được: thêm site thủ công, xác minh bằng bản ghi CNAME/TXT trong Cloudflare DNS, rồi gửi `https://cleanbeforesend.com/sitemap.xml`.
 
 **Xong khi:** Bing hiện sitemap với trạng thái *Success*.
 

@@ -5,7 +5,6 @@ Bài viết bằng tiếng Anh, bạn tự đăng bằng tài khoản của bạ
 ## Trước khi đăng
 1. Site đã chạy trên tên miền thật và `npm run verify:deploy` báo `All checks passed` (xem `docs/launch-checklist.md`).
 2. Thay mọi chỗ trống trong bài:
-   - `YOUR-DOMAIN.com` → tên miền thật.
    - `[YOUR NAME]` → tên của bạn.
    - `[1–2 sentences about you]` → vài dòng thật về bạn (ví dụ: bạn là sinh viên, vì sao làm công cụ này). Đừng bịa nghề nghiệp.
 3. Tự thử lại mọi tính năng được nhắc trong bài, trên đúng site thật.

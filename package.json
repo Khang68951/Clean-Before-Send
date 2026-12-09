@@ -1,5 +1,5 @@
 {
-  "name": "pre-send-check",
+  "name": "clean-before-send",
   "type": "module",
   "version": "0.0.1",
   "engines": {

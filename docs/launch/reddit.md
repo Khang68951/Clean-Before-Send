@@ -25,7 +25,7 @@ The file is never uploaded. It runs in your browser, and you can turn off Wi-Fi 
 
 It does not catch everything, and each report lists what it did not check. It is not a replacement for your firm's review process.
 
-https://YOUR-DOMAIN.com/check-pdf-redaction
+https://cleanbeforesend.com/check-pdf-redaction
 
 I'd welcome feedback, especially about files it got wrong. Please describe the file rather than sharing it.
 ```
@@ -48,7 +48,7 @@ There's a setting for "Sending to opposing counsel or a court" that treats hidde
 
 After the check you can download a clean copy and a PDF report of what was found, which some people may want for their file notes.
 
-https://YOUR-DOMAIN.com/check-pdf-redaction
+https://cleanbeforesend.com/check-pdf-redaction
 
 It won't catch everything, and the report says what it didn't check. Feedback is welcome. If it misses something, tell me which program made the file. Please don't send me any documents.
 ```
@@ -70,7 +70,7 @@ Choose "Sending a candidate profile to a client" and it treats personal details 
 
 Files are checked in your browser and never uploaded, so it is fine to use on personal data. No account.
 
-https://YOUR-DOMAIN.com
+https://cleanbeforesend.com
 
 It's rule-based (no AI), and each report lists what it did not check. I'd value feedback from people who send these files every day.
 ```
@@ -93,7 +93,7 @@ A well-known example: during Barclays' 2008 purchase of parts of Lehman Brothers
 
 The file never leaves your browser. No account.
 
-https://YOUR-DOMAIN.com/find-hidden-sheets-excel
+https://cleanbeforesend.com/find-hidden-sheets-excel
 
 The clean copy removes comments and personal details. It does not unhide or delete sheets for you, since only you know which ones should go. Feedback welcome, especially false alarms.
 ```
@@ -105,7 +105,7 @@ The clean copy removes comments and personal details. It does not unhide or dele
 **Title:** I built a file checker that runs fully in the browser: photo GPS, document metadata, API keys. How would you verify a claim like that?
 
 ```
-Pre-send Check reads a file locally (Web Worker, no upload) and shows what it carries besides what you see: GPS position and device serial number in photos, author and edit history in Office files, text under black boxes in PDFs, API keys and ID numbers in any text. Then it makes a clean copy. For photos the clean copy is rebuilt without the metadata blocks, so the image is not re-compressed.
+Clean Before Send reads a file locally (Web Worker, no upload) and shows what it carries besides what you see: GPS position and device serial number in photos, author and edit history in Office files, text under black boxes in PDFs, API keys and ID numbers in any text. Then it makes a clean copy. For photos the clean copy is rebuilt without the metadata blocks, so the image is not re-compressed.
 
 Ways to check that it doesn't upload anything:
 - Open DevTools → Network and drop a file in. No request carries the file.
@@ -115,7 +115,7 @@ Ways to check that it doesn't upload anything:
 
 Why photos matter: in December 2012 a magazine posted a photo of John McAfee while he was hiding from police, and the GPS data in it showed he was in Guatemala (NPR: https://www.npr.org/sections/thetwo-way/2012/12/04/166487197/betrayed-by-metadata-john-mcafee-admits-hes-really-in-guatemala).
 
-https://YOUR-DOMAIN.com/remove-location-from-photo
+https://cleanbeforesend.com/remove-location-from-photo
 
 The checks are rules, not AI, and each report lists what it did not check. I'd like criticism of the approach as much as bug reports.
 ```

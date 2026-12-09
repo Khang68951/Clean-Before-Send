@@ -5,7 +5,7 @@ Create the launch at producthunt.com → *Launch* (or *Submit*). Field limits be
 **Name**
 
 ```
-Pre-send Check
+Clean Before Send
 ```
 
 **Tagline** (48 characters, limit 60):
@@ -31,7 +31,7 @@ Drop in a PDF, Word, Excel, PowerPoint, photo or text file. See text under black
 ```
 Hi Product Hunt! I'm [YOUR NAME]. [1–2 sentences about you.]
 
-I built Pre-send Check after reading about court filings where the "redacted" text could be copied straight out from under the black boxes. Files carry a lot we don't see: tracked changes, comments, hidden Excel sheets, speaker notes, the GPS spot where a photo was taken, an API key pasted in a draft.
+I built Clean Before Send after reading about court filings where the "redacted" text could be copied straight out from under the black boxes. Files carry a lot we don't see: tracked changes, comments, hidden Excel sheets, speaker notes, the GPS spot where a photo was taken, an API key pasted in a draft.
 
 How it works:
 1. Pick where the file is going (a court, a client, an AI chatbot, a public post). This changes what counts as high risk.
