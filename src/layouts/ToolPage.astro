@@ -1,4 +1,5 @@
 ---
+import AdSlot from '../components/AdSlot.astro';
 /**
  * A task page: the tool first, then why it matters, steps, FAQ and related tools.
  * Slots: "why" (examples with sources) and "steps" (an ordered list).
@@ -85,6 +86,8 @@ const jsonLd = [
         <li><a href={`/${t.slug}`}>{t.name}</a><p>{t.blurb}</p></li>
       ))}
     </ul>
+
+    <AdSlot place="content" />
 
     <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time> · Written by {AUTHOR_NAME}</p>
   </div>

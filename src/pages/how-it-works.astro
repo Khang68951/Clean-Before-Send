@@ -1,4 +1,5 @@
 ---
+import { SHOW_ADS } from '../data/ads';
 import Base from '../layouts/Base.astro';
 ---
 <Base
@@ -16,7 +17,7 @@ import Base from '../layouts/Base.astro';
       <li>The worker looks for hidden data using fixed rules. For example: "Is there text under a filled box that was drawn after it?"</li>
       <li>You see the report. If you ask for a clean copy, the worker builds it on your device and your browser saves it.</li>
     </ol>
-    <p>We do not have a server that receives files. We do not use analytics or tracking scripts.</p>
+    <p>We do not have a server that receives files. We do not use analytics.{SHOW_ADS && " The page shows ads from Google, which load from Google's servers. Our code never passes your file to them."}</p>
 
     <h2>Test 1: go offline</h2>
     <ol>
@@ -30,7 +31,7 @@ import Base from '../layouts/Base.astro';
       <li>Open the <a href="/">checker</a>.</li>
       <li>Press <kbd>F12</kbd> (or <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>I</kbd> on a Mac) and open the <strong>Network</strong> tab.</li>
       <li>Drop a file into the checker.</li>
-      <li>Look at the list. You will not see your file being sent. You may see the page load its own font files, which it uses to draw PDF pages for the clean copy.</li>
+      <li>Look at the list. You will not see your file being sent. You may see the page load its own font files, which it uses to draw PDF pages for the clean copy.{SHOW_ADS && " You will also see requests to Google for the ads. They do not carry your file."}</li>
     </ol>
 
     <h2>What the clean copy does</h2>

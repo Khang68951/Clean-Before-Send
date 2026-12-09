@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { CONTENT_UPDATED, SITE_NAME } from '../data/site';
+import { SHOW_ADS, GOOGLE_PARTNER_SITES } from '../data/ads';
 ---
 <Base
   title="Privacy | Pre-send Check"
@@ -19,13 +20,26 @@ import { CONTENT_UPDATED, SITE_NAME } from '../data/site';
     <p>You can <a href="/how-it-works">check this yourself</a> with your browser's Network tab, or by going offline.</p>
 
     <h2>What the site itself loads</h2>
-    <p>The page loads its own code and font files from this site. It does not load analytics, tracking scripts or ads, and it does not set cookies.</p>
+    {SHOW_ADS ? (
+      <>
+        <p>The page loads its own code from this site. It does not load analytics. It does show ads from Google AdSense.</p>
+        <ul>
+          <li>Ads are shown only under the report and at the end of guide pages, never next to the file box or the buttons. The ad code is loaded after the checker is ready.</li>
+          <li>The ad code is made by Google and runs on the page. Our code never passes your file, its name or the report to it.</li>
+          <li>Google and its partners use cookies to show ads, including ads based on your visits to this and other websites. Read <a href={GOOGLE_PARTNER_SITES}>how Google uses information from sites that use its services</a>.</li>
+          <li>You can turn off personalized ads in <a href="https://www.google.com/settings/ads">Google's Ads Settings</a>.</li>
+          <li>Visitors in the European Economic Area, the UK and Switzerland are asked for consent through Google's consent message before personalized ads are shown.</li>
+        </ul>
+      </>
+    ) : (
+      <p>The page loads its own code and font files from this site. It does not load analytics, tracking scripts or ads, and it does not set cookies.</p>
+    )}
 
     <h2>Server logs</h2>
     <p>Like any website, the company that hosts {SITE_NAME} may keep basic logs of page requests, such as the IP address, the page and the browser type, to keep the site running and safe. These logs never contain your files, because your files are never sent.</p>
 
     <h2>Changes</h2>
-    <p>If this changes, for example if we add ads, we will update this page first and show the date below.</p>
+    <p>If this changes, we will update this page first and show the date below.</p>
 
     <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{CONTENT_UPDATED}</time></p>
   </div>

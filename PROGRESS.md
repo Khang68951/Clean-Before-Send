@@ -37,16 +37,22 @@
   - `docs/launch/`: bài Show HN, Product Hunt, 5 subreddit, 4 ảnh chụp màn hình (`node scripts/launch-screenshots.mjs`).
   - Test: thêm 4 Playwright chạy công cụ dưới đúng CSP thật (40 Playwright tổng).
 
+- **Phase 5 — phần của Claude** (2026-12-09): quảng cáo làm sẵn, **đang tắt**.
+  - Bật bằng biến môi trường Cloudflare: chỉ `PUBLIC_ADSENSE_CLIENT` → thẻ meta xác minh + `ads.txt`; thêm 2 `PUBLIC_ADSENSE_SLOT_*` → hiện 2 ô quảng cáo (dưới báo cáo, cuối trang hướng dẫn).
+  - Ô có chiều cao cố định (không CLS), tải sau khi công cụ sẵn sàng và khi sắp cuộn tới. CSP, Referrer-Policy, `/privacy`, `/how-it-works` tự đổi theo cấu hình.
+  - `docs/adsense-settings.md`: các bước trong bảng điều khiển AdSense (tắt Auto ads, tạo 2 ô, Privacy & messaging, kiểm tra sau khi bật).
+  - Test: 195 Vitest, 46 Playwright (thêm bản build có quảng cáo với script Google giả: vị trí, CLS, thời điểm tải, riêng tư). Lighthouse đạt trên 12 trang (khi tắt quảng cáo).
+
 ## Đang làm
-- Phase 4 — chờ người dùng deploy (xem dưới).
+- Phase 4–5 — chờ người dùng deploy và đăng ký AdSense (xem dưới).
 
 ## Chờ người dùng
 1. **Deploy** theo `docs/launch-checklist.md` mục 1–7: mua tên miền, tạo dự án Cloudflare Pages (đặt `SITE_URL`, `DEPLOY=1`), gắn tên miền + chuyển `www`, tắt Web Analytics/Rocket Loader/Email Obfuscation, chạy `npm run verify:deploy`, xác minh Search Console + Bing và gửi sitemap. Gửi lại tên miền và kết quả verify.
 2. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
 3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
 4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.
-5. **Khi thêm quảng cáo (Phase 5):** trang `/privacy` hiện ghi "không có quảng cáo, không cookie" — phải sửa trước khi bật AdSense; CSP phải thêm domain quảng cáo.
+5. **AdSense (sau khi site chạy):** làm theo `docs/adsense-settings.md`. Sau khi bật, gửi Claude lỗi CSP trong console (nếu có) và điểm PageSpeed mobile (phải ≥ 90).
 
 ## Việc tiếp theo
 - Khi người dùng gửi tên miền + kết quả `verify:deploy`: sửa lỗi nếu có, thay `AUTHOR_NAME_TODO`.
-- Phase 5 (quảng cáo) cần người dùng đăng ký AdSense trước. Phase 6 (WebMCP) làm được ngay nếu người dùng muốn.
+- Phase 6 (WebMCP) làm được ngay.

@@ -34,7 +34,7 @@ Some details:
 
 Real cases that made me build it: Paul Manafort's lawyers filed a PDF in 2019 where the black boxes could be copied out (https://www.npr.org/2019/01/08/683327144/manafort-allegedly-shared-2016-polling-with-associate-linked-to-russian-intellig), and some redactions in the Epstein files released in December 2025 could be undone the same way (https://www.mediaite.com/media/news/doj-redactions-of-some-epstein-files-easily-revealed-with-copy-and-paste/).
 
-It's free with no sign-up. There are no ads or analytics today; I may add one ad below the report later to pay for the domain, never near the file box.
+It's free with no sign-up. There are no ads or analytics today. I may add ads later to pay for it, only below the report and at the end of the guide pages, never near the file box or the buttons.
 
 What I'd most like to hear: files where it misses something or flags something that isn't there. Please describe the file (format, which app made it) rather than sending it.
 ```

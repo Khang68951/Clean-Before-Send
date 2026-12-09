@@ -1,4 +1,5 @@
 ---
+import AdSlot from './AdSlot.astro';
 /**
  * The checker: drop zone, progress, report and actions.
  * All work happens in a Web Worker. Nothing is uploaded.
@@ -77,6 +78,7 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
     <h3 class="not-checked-heading">What we did not check</h3>
     <ul class="not-checked" data-not-checked></ul>
     <p class="honest">This tool helps you check. It cannot promise a file is 100% safe. Read your file before you send it.</p>
+    <AdSlot place="report" />
   </div>
 
   <p class="visually-hidden" aria-live="polite" data-live></p>
@@ -84,8 +86,10 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 
 <script>
   import { startTool } from '../scripts/tool';
+  import { startAds } from '../scripts/ads';
   const root = document.querySelector<HTMLElement>('[data-tool]');
   if (root) startTool(root);
+  startAds();
 </script>
 
 <style>

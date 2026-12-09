@@ -28,10 +28,14 @@ const home = await get(`${BASE}/`);
 const homeHtml = await home.text();
 check(home.status === 200, 'Home page returns 200', `got ${home.status}`);
 const csp = home.headers.get('content-security-policy') ?? '';
-check(csp.includes("connect-src 'self'"), "CSP is sent and blocks uploads to other sites (connect-src 'self')", csp ? 'CSP differs' : 'no CSP header: is dist/_headers deployed?');
+const adsOn = /data-ad-client="/.test(homeHtml);
+const connect = csp.match(/connect-src ([^;]*)/)?.[1] ?? '';
+if (adsOn) check(/^'self'( https:\/\/[a-z0-9*.-]+)+$/.test(connect) && !/ https:( |$)/.test(connect), 'CSP is sent; requests can only go to this site and the listed Google ad hosts', csp ? `connect-src is ${connect}` : 'no CSP header: is dist/_headers deployed?');
+else check(connect === "'self'", "CSP is sent and blocks uploads to other sites (connect-src 'self')", csp ? `connect-src is ${connect}` : 'no CSP header: is dist/_headers deployed?');
 check(home.headers.get('x-content-type-options') === 'nosniff', 'X-Content-Type-Options: nosniff');
 check(Boolean(home.headers.get('strict-transport-security')), 'Strict-Transport-Security is set');
-check(home.headers.get('referrer-policy') === 'no-referrer', 'Referrer-Policy: no-referrer');
+const wantReferrer = adsOn ? 'strict-origin-when-cross-origin' : 'no-referrer';
+check(home.headers.get('referrer-policy') === wantReferrer, `Referrer-Policy: ${wantReferrer}`);
 
 const scripts = [...homeHtml.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
 const foreign = scripts.filter((s) => /^(https?:)?\/\//.test(s) || s.includes('/cdn-cgi/'));
@@ -42,6 +46,18 @@ if (asset) {
   const res = await get(BASE + asset);
   check(/immutable/.test(res.headers.get('cache-control') ?? ''), 'Hashed assets in /_astro/ are cached as immutable', res.headers.get('cache-control') ?? 'no cache-control');
 } else warn('Could not find an /_astro/ script on the home page to check caching');
+
+// 1b. Ads (only if this build has AdSense settings)
+const adClient = attr(homeHtml, /<meta name="google-adsense-account" content="([^"]+)"/);
+if (adClient) {
+  console.log('\nAdSense');
+  const adsTxt = await get(`${BASE}/ads.txt`);
+  const line = `google.com, ${adClient.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0`;
+  check(adsTxt.status === 200 && (await adsTxt.text()).includes(line), `ads.txt lists ${adClient}`, `got ${adsTxt.status}`);
+  const units = /data-ad-client="/.test(homeHtml);
+  if (units) check(csp.includes('https://pagead2.googlesyndication.com'), 'CSP allows Google ad code (ads are on)');
+  else pass('Verify step: AdSense meta tag and ads.txt are present; no ad code is loaded yet');
+}
 
 // 2. Canonical address
 console.log('\nOne address per page');

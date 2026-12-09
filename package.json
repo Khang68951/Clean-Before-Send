@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "astro check && tsc --noEmit",
     "test": "vitest run",
+    "pretest:e2e": "node scripts/build-ads-test.mjs",
     "test:e2e": "playwright test",
     "lhci": "lhci autorun",
     "fixtures": "node scripts/make-fixtures.mjs",

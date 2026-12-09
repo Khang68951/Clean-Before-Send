@@ -15,6 +15,8 @@ if (!site) {
 export default defineConfig({
   site: site ?? 'https://example.com',
   output: 'static',
+  // Tests build a second copy with ads turned on into another folder (scripts/build-ads-test.mjs).
+  outDir: process.env.ASTRO_OUT_DIR ?? './dist',
   trailingSlash: 'never',
   build: { format: 'file' },
 });

@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { INFO_PAGES, SITE_NAME, TOOL_PAGES } from '../data/site';
+import { ADS } from '../data/ads';
 
 interface Props {
   title: string;
@@ -20,6 +21,7 @@ const graph = jsonLd.length ? JSON.stringify({ '@context': 'https://schema.org',
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {ADS && <meta name="google-adsense-account" content={ADS.client} />}
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}

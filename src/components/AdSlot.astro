@@ -1,0 +1,45 @@
+---
+// One ad unit. Renders nothing when ads are off (see src/data/ads.ts).
+//
+// Rules (CLAUDE.md): never inside or next to the drop zone or the buttons.
+// Only two places use this: under the report (after "What we did not check")
+// and at the end of a guide page. The box has a fixed height so the ad
+// cannot push the page around when it loads (CLS).
+// The ad code itself is started from the checker's script (src/scripts/ads.ts).
+import { ADS, type AdPlace } from '../data/ads';
+
+interface Props {
+  place: AdPlace;
+}
+const { place } = Astro.props;
+const slot = ADS?.slots?.[place];
+---
+{ADS && slot && (
+  <aside class="ad" aria-label="Advertisement" data-ad={place}>
+    <p class="ad-label">Advertisement</p>
+    <ins class="ad-unit" data-ad-client={ADS.client} data-ad-slot={slot}></ins>
+  </aside>
+)}
+
+<style>
+  .ad {
+    margin-block: 3rem 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .ad-label {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+  /* Fixed size per screen width, as AdSense allows for responsive units set by CSS. */
+  .ad-unit {
+    display: block;
+    width: 100%;
+    height: 250px;
+    overflow: hidden;
+  }
+  @media (min-width: 48rem) {
+    .ad-unit { height: 280px; }
+  }
+</style>

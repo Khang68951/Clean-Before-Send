@@ -4,7 +4,7 @@ import astro from 'eslint-plugin-astro';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['public/pdfjs/', 'dist/', '.astro/', 'node_modules/', '.lighthouseci/', 'test-results/', 'playwright-report/'] },
+  { ignores: ['public/pdfjs/', 'dist/', 'dist-ads/', '.astro/', 'node_modules/', '.lighthouseci/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   ...astro.configs.recommended,
