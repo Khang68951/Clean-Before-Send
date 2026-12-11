@@ -219,3 +219,70 @@ test('Profiles: where the file is going changes how serious findings are', async
   await expect(page.locator('[data-profile-note]')).toBeHidden();
   await expect(page.locator('[data-profile]')).toBeFocused();
 });
+
+test('Clean copy is checked again: removed items are confirmed', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('docx-comments.docx'));
+  await cleanAndSave(page);
+  const done = page.locator('[data-done]');
+  await expect(done).toContainText('We checked the clean copy again', { timeout: 60_000 });
+  await expect(done.locator('.verify .ok').first()).toContainText('Removed:');
+  await expect(done.locator('.verify .bad')).toHaveCount(0);
+});
+
+test('PDF clean copy passes its own second check', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('pdf-fake-redaction.pdf'));
+  await cleanAndSave(page);
+  const done = page.locator('[data-done]');
+  await expect(done).toContainText('We checked the clean copy again', { timeout: 60_000 });
+  await expect(done.locator('.verify .bad')).toHaveCount(0);
+  await expect(done).toContainText('The new check found nothing else');
+});
+
+test('Text with invisible characters: found, and the clean copy removes them', async ({ page }) => {
+  await openTool(page);
+  const text = 'Invoice ready.\u200B See attached \u202Efdp.exe\n';
+  await check(page, { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8') });
+  await expect(page.locator('.finding[data-id="text.hidden-characters"]')).toContainText('zero-width space');
+  await expect(page.locator('.finding[data-id="text.hidden-control-characters"]')).toContainText('right-to-left override');
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('notes-clean.txt');
+  expect(clean.buffer.toString('utf8')).toBe('Invoice ready. See attached fdp.exe\n');
+  await expect(page.locator('[data-done] .verify .ok')).toHaveCount(2);
+});
+
+test('Several files at once: a list with a summary each, and each report on click', async ({ page }) => {
+  await openTool(page);
+  await page.setInputFiles('[data-input]', [fixture('docx-comments.docx'), fixture('jpeg-gps.jpg'), fixture('pdf-clean.pdf')]);
+  const items = page.locator('[data-file-list] .file-pick');
+  await expect(items).toHaveCount(3, { timeout: 60_000 });
+  await expect(page.locator('[data-files]')).toBeFocused();
+  await expect(items.nth(2)).toContainText('Nothing found');
+  // The first file's report shows first.
+  await expect(items.nth(0)).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('[data-report-heading]')).toHaveText('Report: docx-comments.docx');
+
+  await items.nth(1).click();
+  await expect(items.nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('[data-report-heading]')).toHaveText('Report: jpeg-gps.jpg');
+  await expect(page.locator('.finding[data-id="image.gps"]')).toBeVisible();
+
+  // The clean copy is made from the selected file.
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('jpeg-gps-clean.jpg');
+
+  // Changing the destination re-rates every file, not only the one shown.
+  await page.selectOption('[data-profile]', 'public');
+  await expect(page.locator('.finding[data-id="image.gps"]')).toHaveAttribute('data-severity', 'high');
+  await items.nth(0).click();
+  await expect(page.locator('[data-profile-note]')).toContainText('Posting publicly');
+});
+
+test('More than 20 files: the first 20 are checked and the user is told', async ({ page }) => {
+  await openTool(page);
+  const files = Array.from({ length: 21 }, (_, i) => ({ name: `f${i}.txt`, mimeType: 'text/plain', buffer: Buffer.from(`file ${i}`) }));
+  await page.setInputFiles('[data-input]', files);
+  await expect(page.locator('[data-file-list] .file-pick')).toHaveCount(20, { timeout: 60_000 });
+  await expect(page.locator('[data-files-note]')).toContainText('Drop the other 1 in a second batch');
+});

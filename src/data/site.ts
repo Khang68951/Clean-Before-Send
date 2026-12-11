@@ -7,7 +7,7 @@ import type { ProfileId } from '../engine/profiles';
 export const SITE_NAME = 'Clean Before Send';
 
 /** Date the page content was last checked by hand. */
-export const CONTENT_UPDATED = '2026-12-09';
+export const CONTENT_UPDATED = '2026-12-11';
 
 export interface ToolPageInfo {
   slug: string;

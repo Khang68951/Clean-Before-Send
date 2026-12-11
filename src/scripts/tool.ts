@@ -2,11 +2,27 @@ import type { Finding, Report, Severity } from '../engine/types';
 import { whereText } from '../engine/where';
 import { profileById } from '../engine/profiles';
 import { registerAgentTools } from './agent-tools';
-import type { RenderResult, WorkerRequest, WorkerResponse } from '../worker/protocol';
+import type { CleanResult, RenderResult, WorkerRequest, WorkerResponse } from '../worker/protocol';
 
 /** Distributive Omit, so each request type keeps its own fields. */
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
 type RequestBody = DistributiveOmit<Extract<WorkerRequest, { id: number }>, 'id'>;
+
+/** Most files checked in one go. Each one stays in memory until the next batch. */
+const MAX_FILES = 20;
+
+/** One file in the current batch. report is null if the file could not be read. */
+interface Checked {
+  fileId: number;
+  name: string;
+  report: Report | null;
+  cleanable: boolean;
+  error?: string;
+}
+
+function errorText(err: unknown, fallback = 'Something went wrong.'): string {
+  return err instanceof Error ? err.message : fallback;
+}
 
 const SEVERITY: { key: Severity; heading: string; tag: string }[] = [
   { key: 'high', heading: 'High risk', tag: 'High risk' },
@@ -40,6 +56,7 @@ function hintFor(id: string): string | undefined {
   if (FIX_HINTS[id]) return FIX_HINTS[id];
   if (id.endsWith('.embedded-files')) return 'To fix: delete the embedded object, or paste it as a picture instead.';
   if (id.startsWith('secret.')) return 'To fix: delete it from the file. If it is real, change it or turn it off now, because it may already be copied.';
+  if (id.startsWith('text.hidden-')) return 'To fix: retype the text around it by hand. Copy and paste keeps these characters.';
   if (id === 'pii.email' || id === 'pii.phone') return 'To fix: delete the details of anyone who did not agree to share them.';
   if (id.startsWith('pii.')) return 'To fix: delete the number, or keep only the last few digits.';
   return undefined;
@@ -50,6 +67,7 @@ const CLEAN_NOTES: Record<string, string> = {
   xlsx: 'The clean copy removes comments, notes and personal details. It does not unhide or delete sheets, rows or columns, so fix those yourself first.',
   pptx: 'The clean copy removes speaker notes, comments and personal details. It does not delete hidden slides.',
   image: 'The clean copy removes location, camera and other hidden details. The picture itself does not change.',
+  text: 'The clean copy only removes invisible characters. Delete passwords, keys and ID numbers yourself.',
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -87,6 +105,10 @@ export function startTool(root: HTMLElement): void {
   const progress = q<HTMLProgressElement>(root, '[data-progress]');
   const errorBox = q<HTMLElement>(root, '[data-error]');
   const reportBox = q<HTMLElement>(root, '[data-report]');
+  const reportHeading = q<HTMLElement>(root, '[data-report-heading]');
+  const filesBox = q<HTMLElement>(root, '[data-files]');
+  const filesNote = q<HTMLElement>(root, '[data-files-note]');
+  const fileList = q<HTMLElement>(root, '[data-file-list]');
   const summary = q<HTMLElement>(root, '[data-summary]');
   const groups = q<HTMLElement>(root, '[data-groups]');
   const notChecked = q<HTMLElement>(root, '[data-not-checked]');
@@ -103,7 +125,12 @@ export function startTool(root: HTMLElement): void {
 
   let worker: Worker | null = null;
   let nextId = 1;
-  const pending = new Map<number, { resolve: (m: WorkerResponse) => void; reject: (e: Error) => void; onProgress?: (d: number, t: number) => void }>();
+  type Update = Extract<WorkerResponse, { type: 'progress' | 'step' }>;
+  const pending = new Map<number, { resolve: (m: WorkerResponse) => void; reject: (e: Error) => void; onUpdate?: (m: Update) => void }>();
+  let nextFileId = 1;
+  let batch: Checked[] = [];
+  /** The file whose report is shown. report and cleanable mirror it. */
+  let selected: Checked | null = null;
   let report: Report | null = null;
   let cleanable = false;
 
@@ -118,8 +145,8 @@ export function startTool(root: HTMLElement): void {
       }
       const p = pending.get(msg.id);
       if (!p) return;
-      if (msg.type === 'progress') {
-        p.onProgress?.(msg.done, msg.total);
+      if (msg.type === 'progress' || msg.type === 'step') {
+        p.onUpdate?.(msg);
         return;
       }
       pending.delete(msg.id);
@@ -134,10 +161,10 @@ export function startTool(root: HTMLElement): void {
     return worker;
   }
 
-  function request(msg: RequestBody, transfer: Transferable[] = [], onProgress?: (d: number, t: number) => void): Promise<WorkerResponse> {
+  function request(msg: RequestBody, transfer: Transferable[] = [], onUpdate?: (m: Update) => void): Promise<WorkerResponse> {
     const id = nextId++;
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject, onProgress });
+      pending.set(id, { resolve, reject, onUpdate });
       getWorker().postMessage({ ...msg, id } as WorkerRequest, transfer);
     });
   }
@@ -159,7 +186,11 @@ export function startTool(root: HTMLElement): void {
   }
 
   function resetView(): void {
+    batch = [];
+    selected = null;
     report = null;
+    filesBox.hidden = true;
+    fileList.replaceChildren();
     reportBox.hidden = true;
     errorBox.hidden = true;
     done.hidden = true;
@@ -168,38 +199,96 @@ export function startTool(root: HTMLElement): void {
     root.dataset.state = 'idle';
   }
 
-  async function handleFile(file: File): Promise<void> {
+  /** Check every file, one after another, in the worker. Files beyond MAX_FILES are left out (and we say so). */
+  async function handleFiles(list: File[]): Promise<void> {
+    if (list.length === 0) return;
     resetView();
+    getWorker().postMessage({ type: 'forget' } satisfies WorkerRequest);
+    const chosen = list.slice(0, MAX_FILES);
     root.dataset.state = 'checking';
-    setBusy(`Checking ${file.name}…`);
     try {
-      const bytes = await file.arrayBuffer();
-      const res = await request({ type: 'analyze', name: file.name, bytes, profile: profileSelect.value }, [bytes]);
-      if (res.type !== 'report') throw new Error('Unexpected reply');
-      report = res.report;
-      cleanable = res.cleanable;
-      renderReport(res.report, true);
-      root.dataset.state = 'report';
-    } catch (err) {
-      root.dataset.state = 'idle';
-      showError(err instanceof Error ? err.message : 'Something went wrong.');
+      for (const [i, file] of chosen.entries()) {
+        setBusy(chosen.length > 1 ? `Checking file ${i + 1} of ${chosen.length}: ${file.name}…` : `Checking ${file.name}…`);
+        const fileId = nextFileId++;
+        try {
+          const bytes = await file.arrayBuffer();
+          const res = await request({ type: 'analyze', fileId, name: file.name, bytes, profile: profileSelect.value }, [bytes]);
+          if (res.type !== 'report') throw new Error('Unexpected reply');
+          batch.push({ fileId, name: file.name, report: res.report, cleanable: res.cleanable });
+        } catch (err) {
+          batch.push({ fileId, name: file.name, report: null, cleanable: false, error: errorText(err) });
+        }
+      }
     } finally {
       setBusy(null);
     }
+
+    const first = batch[0];
+    if (batch.length === 1 && first?.error) {
+      root.dataset.state = 'idle';
+      showError(first.error);
+      return;
+    }
+    root.dataset.state = 'report';
+    if (batch.length > 1) {
+      filesNote.textContent = list.length > MAX_FILES ? `We checked the first ${MAX_FILES} files. Drop the other ${list.length - MAX_FILES} in a second batch.` : '';
+      filesNote.hidden = !filesNote.textContent;
+      filesBox.hidden = false;
+      renderFileList();
+    }
+    if (first) select(first, batch.length === 1);
+    if (batch.length > 1) {
+      filesBox.focus();
+      live.textContent = `Checked ${batch.length} files. ${batch.filter((c) => c.report && c.report.findings.length > 0).length} have findings.`;
+    }
+  }
+
+  /** Show one file's report (or its error) below the file list. */
+  function select(c: Checked, moveFocus: boolean): void {
+    selected = c;
+    report = c.report;
+    cleanable = c.cleanable;
+    errorBox.hidden = true;
+    done.hidden = true;
+    for (const b of fileList.querySelectorAll<HTMLElement>('[data-file-id]')) b.setAttribute('aria-current', String(b.dataset.fileId === String(c.fileId)));
+    reportHeading.textContent = batch.length > 1 ? `Report: ${c.name}` : 'Report';
+    if (!c.report) {
+      reportBox.hidden = true;
+      showError(`${c.name}: ${c.error ?? 'Could not check this file.'}`);
+      return;
+    }
+    renderReport(c.report, moveFocus);
+  }
+
+  function summaryOf(r: Report): string {
+    if (r.fileType === 'unknown') return 'We cannot check this kind of file yet.';
+    const counts = SEVERITY.map((s) => ({ ...s, n: r.findings.filter((f) => f.severity === s.key).length })).filter((c) => c.n > 0);
+    if (counts.length === 0) return 'We found nothing in the checks we ran. See the list below of what we did not check.';
+    return `We found ${counts.map((c) => `${c.n} ${c.heading.toLowerCase()}`).join(', ')}.`;
+  }
+
+  function renderFileList(): void {
+    fileList.replaceChildren(
+      ...batch.map((c) => {
+        const r = c.report;
+        const n = r?.findings.length ?? 0;
+        const short = !r ? 'Could not check' : r.fileType === 'unknown' ? 'Cannot check this type' : n === 0 ? 'Nothing found' : `${n} ${n === 1 ? 'finding' : 'findings'}`;
+        const sum = el('span', { className: 'file-sum' }, short);
+        sum.dataset.level = !r ? 'high' : r.findings.some((f) => f.severity === 'high') ? 'high' : 'other';
+        const button = el('button', { type: 'button', className: 'file-pick' }, el('span', { className: 'file-name' }, c.name), sum);
+        button.dataset.fileId = String(c.fileId);
+        button.setAttribute('aria-current', String(c === selected));
+        button.addEventListener('click', () => select(c, true));
+        return el('li', {}, button);
+      }),
+    );
   }
 
   function renderReport(r: Report, moveFocus: boolean): void {
     groups.replaceChildren();
     notChecked.replaceChildren();
     const counts = SEVERITY.map((s) => ({ ...s, n: r.findings.filter((f) => f.severity === s.key).length }));
-    const total = r.findings.length;
-    if (r.fileType === 'unknown') {
-      summary.textContent = 'We cannot check this kind of file yet.';
-    } else if (total === 0) {
-      summary.textContent = 'We found nothing in the checks we ran. See the list below of what we did not check.';
-    } else {
-      summary.textContent = `We found ${counts.filter((c) => c.n > 0).map((c) => `${c.n} ${c.heading.toLowerCase()}`).join(', ')}.`;
-    }
+    summary.textContent = summaryOf(r);
 
     for (const s of counts) {
       if (s.n === 0) continue;
@@ -264,7 +353,8 @@ export function startTool(root: HTMLElement): void {
     container.append(status);
     try {
       const maxWidth = Math.min(900, Math.max(320, container.clientWidth)) * Math.min(2, devicePixelRatio || 1);
-      const res = await request({ type: 'render', page, boxes: [bbox], maxWidth });
+      if (!selected) throw new Error('No file loaded');
+      const res = await request({ type: 'render', fileId: selected.fileId, page, boxes: [bbox], maxWidth });
       if (res.type !== 'rendered') throw new Error('Unexpected reply');
       const { bitmap, width, height, rects }: RenderResult = res.result;
       const canvas = el('canvas', { className: 'page-view', width, height });
@@ -285,40 +375,65 @@ export function startTool(root: HTMLElement): void {
   }
 
   cleanBtn.addEventListener('click', async () => {
-    if (!report) return;
+    if (!report || !selected) return;
     const accept = (root.querySelector<HTMLInputElement>('input[name="changes"]:checked')?.value ?? 'keep') === 'accept';
     cleanBtn.disabled = true;
     done.hidden = true;
     setBusy('Making a clean copy…');
     try {
-      const res = await request({ type: 'clean', acceptTrackedChanges: accept }, [], (d, t) => {
-        progress.max = t;
-        progress.value = d;
-        busyLabel.textContent = `Making a clean copy: page ${d} of ${t}`;
+      const res = await request({ type: 'clean', fileId: selected.fileId, acceptTrackedChanges: accept }, [], (m) => {
+        if (m.type === 'step') {
+          setBusy(m.label);
+          return;
+        }
+        progress.max = m.total;
+        progress.value = m.done;
+        busyLabel.textContent = `Making a clean copy: page ${m.done} of ${m.total}`;
       });
       if (res.type !== 'cleaned') throw new Error('Unexpected reply');
       download(res.result.bytes, res.result.fileName, res.result.mime);
-      done.textContent = `Saved ${res.result.fileName}. Check it again before you send it.`;
-      done.hidden = false;
-      live.textContent = done.textContent;
+      showCleanResult(res.result);
     } catch (err) {
-      showError(err instanceof Error ? err.message : 'Could not make a clean copy.');
+      showError(errorText(err, 'Could not make a clean copy.'));
     } finally {
       setBusy(null);
       cleanBtn.disabled = false;
     }
   });
 
+  /** What the second check of the clean copy found. */
+  function showCleanResult({ fileName, check }: CleanResult): void {
+    done.replaceChildren(el('p', { className: 'saved' }, `Saved ${fileName}.`));
+    if (check.removed.length || check.stillThere.length) {
+      const list = el('ul', { className: 'verify' });
+      for (const t of check.removed) list.append(el('li', { className: 'ok' }, `Removed: ${t}`));
+      for (const t of check.stillThere) list.append(el('li', { className: 'bad' }, `Still found: ${t}`));
+      done.append(el('p', {}, 'We checked the clean copy again with the same rules:'), list);
+    }
+    done.append(
+      el(
+        'p',
+        {},
+        check.leftForYou > 0
+          ? `${check.leftForYou} other ${check.leftForYou === 1 ? 'item is' : 'items are'} still in the copy. Fix ${check.leftForYou === 1 ? 'it' : 'them'} yourself (see the report above), then check the file again.`
+          : 'The new check found nothing else. Read the file before you send it.',
+      ),
+    );
+    done.hidden = false;
+    const problems = check.stillThere.length ? ` ${check.stillThere.length} could not be removed.` : '';
+    live.textContent = `Saved ${fileName}. ${check.removed.length} removed and confirmed.${problems}`;
+  }
+
   reportBtn.addEventListener('click', async () => {
-    if (!report) return;
+    if (!report || !selected) return;
     reportBtn.disabled = true;
     try {
-      const res = await request({ type: 'report-pdf' });
+      const res = await request({ type: 'report-pdf', fileId: selected.fileId });
       if (res.type !== 'report-pdf') throw new Error('Unexpected reply');
       const base = report.fileName.replace(/\.[^.]+$/, '') || 'file';
       download(res.bytes, `${base}-report.pdf`, 'application/pdf');
     } catch (err) {
-      showError(err instanceof Error ? err.message : 'Could not make the report.');
+      showError(errorText(err, 'Could not make the report.'));
     } finally {
       reportBtn.disabled = false;
     }
@@ -339,22 +454,30 @@ export function startTool(root: HTMLElement): void {
       pasteInput?.focus();
       return;
     }
-    void handleFile(new File([text], 'pasted-text.txt', { type: 'text/plain' }));
+    void handleFiles([new File([text], 'pasted-text.txt', { type: 'text/plain' })]);
   });
 
   // Changing where the file is going re-rates the findings. The file is not checked again.
   async function applyDestination(): Promise<Report | null> {
     profileHelp.textContent = profileById(profileSelect.value).focus;
-    if (!report) return null;
-    const res = await request({ type: 'profile', profile: profileSelect.value });
-    if (res.type !== 'report') throw new Error('Unexpected reply');
-    report = res.report;
-    renderReport(res.report, false);
+    const checked = batch.filter((c) => c.report);
+    if (checked.length === 0) return null;
+    const replies = await Promise.all(checked.map((c) => request({ type: 'profile', fileId: c.fileId, profile: profileSelect.value })));
+    replies.forEach((res, i) => {
+      const c = checked[i];
+      if (res.type !== 'report' || !c) throw new Error('Unexpected reply');
+      c.report = res.report;
+    });
+    if (batch.length > 1) renderFileList();
+    if (selected?.report) {
+      report = selected.report;
+      renderReport(selected.report, false);
+    }
     return report;
   }
 
   profileSelect.addEventListener('change', () => {
-    applyDestination().catch((err: unknown) => showError(err instanceof Error ? err.message : 'Something went wrong.'));
+    applyDestination().catch((err: unknown) => showError(errorText(err)));
   });
 
   // Tools for AI agents in the browser (WebMCP). Does nothing where it is not supported.
@@ -374,8 +497,7 @@ export function startTool(root: HTMLElement): void {
   });
 
   input.addEventListener('change', () => {
-    const file = input.files?.[0];
-    if (file) void handleFile(file);
+    void handleFiles([...(input.files ?? [])]);
   });
 
   // Drag and drop. Also stop the browser from opening a file dropped anywhere else on the page.
@@ -392,7 +514,6 @@ export function startTool(root: HTMLElement): void {
     if (!hasFiles(e)) return;
     e.preventDefault();
     drop.removeAttribute('data-over');
-    const file = e.dataTransfer?.files[0];
-    if (file) void handleFile(file);
+    void handleFiles([...(e.dataTransfer?.files ?? [])]);
   });
 }

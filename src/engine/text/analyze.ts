@@ -17,6 +17,7 @@ export function analyzeText(text: string, fileName: string): Report {
     notChecked: [...TEXT_NOT_CHECKED],
   };
   if (text.length > MAX_SCAN_CHARS) report.notChecked.unshift(`Text after the first ${MAX_SCAN_CHARS.toLocaleString('en-US')} characters`);
-  report.findings.push(...scanText([{ text }]));
+  // In a text file, the clean copy can remove invisible characters (people cannot delete what they cannot see).
+  report.findings.push(...scanText([{ text }]).map((f) => (f.id.startsWith('text.hidden-') ? { ...f, fixable: true } : f)));
   return report;
 }

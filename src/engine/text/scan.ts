@@ -150,6 +150,75 @@ export function validPps(digits: string, check: string, second: string): boolean
   return check === (r === 0 ? 'W' : String.fromCharCode(64 + r));
 }
 
+/** IBAN length per country (SWIFT IBAN registry). Unknown countries are not reported. */
+const IBAN_LENGTHS: Record<string, number> = {
+  AD: 24, AE: 23, AL: 28, AT: 20, AZ: 28, BA: 20, BE: 16, BG: 22, BH: 22, BR: 29, BY: 28, CH: 21, CR: 22, CY: 28,
+  CZ: 24, DE: 22, DK: 18, DO: 28, EE: 20, EG: 29, ES: 24, FI: 18, FO: 18, FR: 27, GB: 22, GE: 22, GI: 23, GL: 18,
+  GR: 27, GT: 28, HR: 21, HU: 28, IE: 22, IL: 23, IQ: 23, IS: 26, IT: 27, JO: 30, KW: 30, KZ: 20, LB: 28, LC: 32,
+  LI: 21, LT: 20, LU: 20, LV: 21, MC: 27, MD: 24, ME: 22, MK: 19, MR: 27, MT: 31, MU: 30, NL: 18, NO: 15, PK: 24,
+  PL: 28, PS: 29, PT: 25, QA: 29, RO: 24, RS: 22, SA: 24, SC: 31, SE: 24, SI: 19, SK: 24, SM: 27, ST: 25, SV: 28,
+  TL: 23, TN: 24, TR: 26, UA: 29, VA: 22, VG: 24, XK: 20,
+};
+
+/** IBAN check: known country and length, and the ISO 7064 MOD 97-10 checksum. Input has no spaces. */
+export function validIban(iban: string): boolean {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(iban) || IBAN_LENGTHS[iban.slice(0, 2)] !== iban.length) return false;
+  let rest = 0;
+  for (const ch of iban.slice(4) + iban.slice(0, 4)) {
+    const v = ch <= '9' ? ch : String(ch.charCodeAt(0) - 55);
+    for (const d of v) rest = (rest * 10 + Number(d)) % 97;
+  }
+  return rest === 1;
+}
+
+/** Find an IBAN at the start of a match that may run on into the next word, e.g. "DE89 3704 … 00 BIC". */
+function ibanSpan(raw: string): { iban: string; length: number } | null {
+  const want = IBAN_LENGTHS[raw.slice(0, 2)];
+  if (!want) return null;
+  let iban = '';
+  let i = 0;
+  for (; i < raw.length && iban.length < want; i++) if (raw[i] !== ' ') iban += raw[i];
+  if (iban.length !== want || !validIban(iban)) return null;
+  // The IBAN must end at a word edge, not in the middle of the next group.
+  if (/[A-Z0-9]/.test(raw[i] ?? '')) return null;
+  return { iban, length: i };
+}
+
+/** Characters that change how text looks or hide text: right-to-left overrides and Unicode "tag" letters. */
+const CONTROL_CHARS = /[\u202A-\u202E\u2066-\u2069]|[\u{E0000}-\u{E007F}]/gu;
+/** Characters with no width: zero-width space, word joiner, invisible separator, Mongolian vowel separator, BOM inside text. */
+const ZERO_WIDTH = /[\u200B\u2060-\u2064\u180E]|(?<!^)\uFEFF/gu;
+/** Flag emoji for England, Scotland and Wales use tag letters on purpose. */
+const TAG_FLAG = /\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F}/gu;
+const ANY_INVISIBLE = /[\u200B\u2060-\u2064\u180E\uFEFF\u202A-\u202E\u2066-\u2069]|[\u{E0000}-\u{E007F}]/u;
+
+const CHAR_NAMES: Record<number, string> = {
+  0x200b: 'zero-width space', 0x2060: 'word joiner', 0x2061: 'invisible function', 0x2062: 'invisible times',
+  0x2063: 'invisible separator', 0x2064: 'invisible plus', 0x180e: 'Mongolian vowel separator', 0xfeff: 'zero-width no-break space',
+  0x202a: 'left-to-right embedding', 0x202b: 'right-to-left embedding', 0x202c: 'pop directional formatting',
+  0x202d: 'left-to-right override', 0x202e: 'right-to-left override', 0x2066: 'left-to-right isolate',
+  0x2067: 'right-to-left isolate', 0x2068: 'first strong isolate', 0x2069: 'pop directional isolate',
+};
+
+function charName(ch: string): string {
+  const cp = ch.codePointAt(0) ?? 0;
+  const hex = `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+  if (cp >= 0xe0000 && cp <= 0xe007f) return `hidden tag letter (U+E00xx)`;
+  return `${CHAR_NAMES[cp] ?? 'invisible character'} (${hex})`;
+}
+
+function invisibleMatches(text: string, re: RegExp): Match[] {
+  // Blank out flag emoji (same length, so positions stay right) before looking for tag letters.
+  const t = text.replace(TAG_FLAG, (m) => ' '.repeat(m.length));
+  return [...t.matchAll(re)].map((m) => ({ start: m.index, end: m.index + m[0].length, shown: charName(m[0]) }));
+}
+
+/** Remove every invisible character the scan reports, keeping flag emoji intact. Used for clean copies of text files. */
+export function stripInvisible(text: string): string {
+  const re = new RegExp(`(${TAG_FLAG.source})|${CONTROL_CHARS.source}|${ZERO_WIDTH.source}`, 'gu');
+  return text.replace(re, (m, flag: string | undefined) => flag ?? '');
+}
+
 function isJwt(token: string): boolean {
   const head = token.split('.')[0] ?? '';
   try {
@@ -229,6 +298,18 @@ export const DETECTORS: Detector[] = [
       each(t, /(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])/g, (m) => {
         const d = digitsOf(m[0]);
         return looksLikeCard(d) ? span(m, `card ending ${d.slice(-4)}`) : null;
+      }),
+  },
+  {
+    id: 'pii.iban',
+    severity: 'medium',
+    title: 'Bank account numbers (IBAN)',
+    explanation: 'An IBAN points to one bank account. Sharing it with someone who pays you is normal, but it should not be in a file that goes to many people.',
+    find: (t) =>
+      // Lookahead, so a long match that runs into the next word cannot swallow a second IBAN.
+      each(t, /(?<![A-Z0-9])(?=([A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,34}))/g, (m) => {
+        const hit = ibanSpan(m[1] ?? '');
+        return hit ? { start: m.index, end: m.index + hit.length, shown: `${hit.iban.slice(0, 2)}…${hit.iban.slice(-4)}` } : null;
       }),
   },
   {
@@ -320,6 +401,20 @@ export const DETECTORS: Detector[] = [
         return d.length >= 9 && d.length <= 15 ? span(m, lastDigits(d, 3)) : null;
       }),
   },
+  {
+    id: 'text.hidden-control-characters',
+    severity: 'medium',
+    title: 'Characters that hide or reorder text',
+    explanation: 'The text has invisible characters that can change the order letters are shown in, or carry hidden words that people cannot see but computers and AI tools read.',
+    find: (t) => invisibleMatches(t, CONTROL_CHARS),
+  },
+  {
+    id: 'text.hidden-characters',
+    severity: 'info',
+    title: 'Invisible characters',
+    explanation: 'The text has characters with no width. They often come from copying text from the web, but they can also be a hidden mark that shows where a copy came from.',
+    find: (t) => invisibleMatches(t, ZERO_WIDTH),
+  },
 ];
 
 /** Run every detector over the text chunks. One finding per kind, with a count and masked examples. */
@@ -331,7 +426,7 @@ export function scanText(chunks: TextChunk[]): Finding[] {
     if (budget <= 0) break;
     const text = chunk.text.length > budget ? chunk.text.slice(0, budget) : chunk.text;
     budget -= text.length;
-    if (!/[\d@-]/.test(text)) continue;
+    if (!/[\d@-]/.test(text) && !ANY_INVISIBLE.test(text)) continue;
 
     // Stronger patterns claim their characters first, so a card is not also a phone number.
     const claimed: [number, number][] = [];

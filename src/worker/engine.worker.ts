@@ -15,12 +15,15 @@ import { MIME } from '../engine/ooxml';
 import { cleanPptx } from '../engine/pptx/clean';
 import { applyProfile } from '../engine/profiles';
 import { analyzeText } from '../engine/text/analyze';
+import { decodeText } from '../engine/detect';
+import { stripInvisible } from '../engine/text/scan';
 import { cleanXlsx } from '../engine/xlsx/clean';
 import { PDFJS_SAFE_PARAMS, type PdfjsLike } from '../engine/pdf/analyze';
 import { buildImagePdf, type RasterPage } from '../engine/pdf/clean';
 import { transformBox, type Box, type Matrix } from '../engine/pdf/geometry';
 import { buildReportPdf } from '../engine/report/pdf-report';
 import type { Report } from '../engine/types';
+import { compareAfterClean } from '../engine/verify';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -106,7 +109,21 @@ const RENDER_PARAMS = {
 
 const lib = pdfjs as unknown as PdfjsLike;
 
-let current: { name: string; bytes: Uint8Array; base: Report; report: Report; cleanable: boolean } | null = null;
+interface Entry {
+  name: string;
+  bytes: Uint8Array;
+  base: Report;
+  report: Report;
+  cleanable: boolean;
+}
+/** Files the user dropped, by the id the page gave them. Only in this worker's memory. */
+const files = new Map<number, Entry>();
+
+function fileById(fileId: number): Entry {
+  const entry = files.get(fileId);
+  if (!entry) throw new Error('No file loaded');
+  return entry;
+}
 
 function post(msg: WorkerResponse, transfer: Transferable[] = []): void {
   self.postMessage(msg, transfer);
@@ -199,30 +216,37 @@ async function handle(msg: WorkerRequest): Promise<void> {
       post({ type: 'ready' });
       return;
     }
+    case 'forget': {
+      files.clear();
+      return;
+    }
     case 'analyze': {
       const bytes = new Uint8Array(msg.bytes);
       const base = await analyzeFile(bytes, msg.name, { pdfjs: lib });
       const type = await detectType(bytes);
-      const cleanable = type === 'pdf' || type === 'docx' || type === 'xlsx' || type === 'pptx' || (type === 'image' && imageExtension(bytes) !== null);
+      const cleanable =
+        type === 'pdf' || type === 'docx' || type === 'xlsx' || type === 'pptx' ||
+        (type === 'image' && imageExtension(bytes) !== null) ||
+        (type === 'text' && base.findings.some((f) => f.fixable));
       const report = applyProfile(base, msg.profile);
-      current = { name: msg.name, bytes, base, report, cleanable };
+      files.set(msg.fileId, { name: msg.name, bytes, base, report, cleanable });
       post({ type: 'report', id: msg.id, report, cleanable });
       return;
     }
     case 'scan-text': {
-      // For AI agents (WebMCP): checks text without touching the file the user is looking at.
+      // For AI agents (WebMCP): checks text without touching the files the user is looking at.
       const report = applyProfile(analyzeText(msg.text, 'text.txt'), msg.profile);
       post({ type: 'report', id: msg.id, report, cleanable: false });
       return;
     }
     case 'profile': {
-      if (!current) throw new Error('No file loaded');
+      const current = fileById(msg.fileId);
       current.report = applyProfile(current.base, msg.profile);
       post({ type: 'report', id: msg.id, report: current.report, cleanable: current.cleanable });
       return;
     }
     case 'render': {
-      if (!current) throw new Error('No file loaded');
+      const current = fileById(msg.fileId);
       const { task, doc } = await openPdf(current.bytes);
       try {
         const page = await doc.getPage(msg.page);
@@ -238,7 +262,7 @@ async function handle(msg: WorkerRequest): Promise<void> {
       return;
     }
     case 'clean': {
-      if (!current) throw new Error('No file loaded');
+      const current = fileById(msg.fileId);
       const type = await detectType(current.bytes);
       let out: Uint8Array;
       let fileName: string;
@@ -262,15 +286,23 @@ async function handle(msg: WorkerRequest): Promise<void> {
         const kind = imageExtension(current.bytes);
         fileName = cleanName(current.name, kind?.ext ?? 'jpg', /^(jpe?g|png|webp)$/i);
         mime = kind?.mime ?? 'application/octet-stream';
+      } else if (type === 'text') {
+        out = new TextEncoder().encode(stripInvisible(decodeText(current.bytes) ?? ''));
+        fileName = cleanName(current.name, 'txt', /^[A-Za-z0-9]{1,10}$/);
+        mime = 'text/plain;charset=utf-8';
       } else {
         throw new Error('We cannot make a clean copy of this kind of file. Remove the items in the report yourself, then check it again.');
       }
+      // Check the clean copy with the same rules, so the user sees what was really removed.
+      post({ type: 'step', id: msg.id, label: 'Checking the clean copy again…' });
+      const after = await analyzeFile(out.slice(), fileName, { pdfjs: lib });
+      const check = compareAfterClean(current.base, after, msg.acceptTrackedChanges);
       const buf = toArrayBuffer(out);
-      post({ type: 'cleaned', id: msg.id, result: { bytes: buf, fileName, mime } }, [buf]);
+      post({ type: 'cleaned', id: msg.id, result: { bytes: buf, fileName, mime, check } }, [buf]);
       return;
     }
     case 'report-pdf': {
-      if (!current) throw new Error('No file loaded');
+      const current = fileById(msg.fileId);
       const buf = toArrayBuffer(await buildReportPdf(current.report));
       post({ type: 'report-pdf', id: msg.id, bytes: buf }, [buf]);
       return;

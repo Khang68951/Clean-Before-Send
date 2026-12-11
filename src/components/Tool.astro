@@ -31,10 +31,11 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
       class="visually-hidden"
       type="file"
       id="file-input"
+      multiple
       data-input
     />
     <label for="file-input" class="drop-label">
-      <span class="drop-title">Drop a file here, or <span class="drop-choose">choose a file</span></span>
+      <span class="drop-title">Drop files here, or <span class="drop-choose">choose files</span></span>
       <span class="drop-hint">{hint}</span>
     </label>
   </div>
@@ -54,6 +55,12 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 
   <p class="error" role="alert" data-error hidden></p>
 
+  <div class="files" data-files hidden tabindex="-1" aria-labelledby="files-heading">
+    <h2 id="files-heading">Your files</h2>
+    <p class="files-note" data-files-note hidden></p>
+    <ul class="file-list" data-file-list></ul>
+  </div>
+
   <div class="report" data-report hidden tabindex="-1" aria-labelledby="report-heading">
     <h2 id="report-heading" data-report-heading>Report</h2>
     <p class="summary" data-summary></p>
@@ -72,7 +79,7 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
         <button type="button" class="button" data-report-pdf>Download report (PDF)</button>
         <button type="button" class="button" data-reset>Check another file</button>
       </div>
-      <p class="done" data-done hidden></p>
+      <div class="done" data-done hidden></div>
     </div>
 
     <h3 class="not-checked-heading">What we did not check</h3>
@@ -135,6 +142,21 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 
   .error { margin-top: 1rem; padding: 0.75rem 1rem; border-left: 4px solid var(--high); background: var(--high-bg); }
 
+  .files { margin-top: 2rem; }
+  .files:focus { outline: none; }
+  .files-note { margin: 0 0 0.5rem; color: var(--ink-soft); }
+  .file-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .file-list :global(.file-pick) {
+    inline-size: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem;
+    text-align: start; font: inherit; color: var(--ink); cursor: pointer;
+    padding: 0.6rem 0.85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper);
+  }
+  .file-list :global(.file-pick:hover) { background: var(--surface); }
+  .file-list :global(.file-pick[aria-current='true']) { border: 2px solid var(--ink); background: var(--surface); }
+  .file-list :global(.file-name) { font-weight: 700; overflow-wrap: anywhere; }
+  .file-list :global(.file-sum) { color: var(--ink-soft); }
+  .file-list :global(.file-sum[data-level='high']) { color: var(--high); font-weight: 600; }
+
   .report { margin-top: 2rem; }
   .report:focus { outline: none; }
   .summary { font-size: 1.0625rem; }
@@ -168,7 +190,14 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
   .changes-choice legend { font-weight: 700; padding-inline: 0.25rem; }
   .changes-choice label { display: flex; gap: 0.5rem; align-items: flex-start; margin-top: 0.4rem; }
   .clean-note { margin: 0 0 1rem; }
-  .done { margin: 1rem 0 0; font-weight: 600; color: var(--go); }
+  .done { margin: 1rem 0 0; }
+  .done :global(p) { margin: 0.5rem 0 0; }
+  .done :global(.saved) { margin: 0; font-weight: 600; color: var(--go); }
+  .done :global(.verify) { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+  .done :global(.verify li) { padding-inline-start: 1.5rem; position: relative; }
+  .done :global(.verify li::before) { position: absolute; inset-inline-start: 0; font-weight: 700; }
+  .done :global(.verify .ok::before) { content: "✓"; color: var(--go); }
+  .done :global(.verify .bad::before) { content: "✗"; color: var(--high); }
 
   .not-checked-heading { margin-top: 2rem; }
   .not-checked { margin: 0.25rem 0 0; }

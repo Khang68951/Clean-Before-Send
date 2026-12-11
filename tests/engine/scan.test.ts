@@ -3,6 +3,8 @@ import {
   looksLikeCard,
   luhnValid,
   scanText,
+  stripInvisible,
+  validIban,
   validIrd,
   validNino,
   validPps,
@@ -199,5 +201,53 @@ describe('scanText', () => {
 describe('labels', () => {
   it('a label only counts on the same line', () => {
     expect(ids('Canada SIN: 130-692-544\nBatch 123 456 782')).toEqual(['pii.ca-sin']);
+  });
+});
+
+describe('pii.iban', () => {
+  it('validates country length and the MOD-97 checksum', () => {
+    expect(validIban('DE89370400440532013000')).toBe(true);
+    expect(validIban('GB29NWBK60161331926819')).toBe(true);
+    expect(validIban('FR1420041010050500013M02606')).toBe(true);
+    expect(validIban('DE89370400440532013001')).toBe(false); // checksum
+    expect(validIban('DE8937040044053201300')).toBe(false); // too short for DE
+    expect(validIban('ZZ89370400440532013000')).toBe(false); // unknown country
+  });
+  it('finds IBANs with or without spaces and shows only the country and last 4', () => {
+    const f = scanText([{ text: 'Pay to DE89 3704 0044 0532 0130 00 BIC COBADEFFXXX' }]).find((x) => x.id === 'pii.iban');
+    expect(f?.severity).toBe('medium');
+    expect(f?.evidence).toBe('DE…3000');
+    expect(f?.evidence).not.toContain('0532');
+  });
+  it('finds two IBANs on one line', () => {
+    const f = scanText([{ text: 'DE89 3704 0044 0532 0130 00 or GB29 NWBK 6016 1331 9268 19' }]).find((x) => x.id === 'pii.iban');
+    expect(f?.title).toContain('(2)');
+  });
+  it('does not flag look-alikes', () => {
+    expect(ids('Ref DE89370400440532013001, part AB12 3456 7890 1234, order US12345678901234567')).not.toContain('pii.iban');
+  });
+});
+
+describe('invisible characters', () => {
+  it('finds zero-width characters, named, as info', () => {
+    const f = scanText([{ text: 'Hello\u200Bworld and more\u200B text' }]).find((x) => x.id === 'text.hidden-characters');
+    expect(f?.severity).toBe('info');
+    expect(f?.title).toContain('(2)');
+    expect(f?.evidence).toBe('zero-width space (U+200B)');
+  });
+  it('finds right-to-left overrides and hidden tag letters as "check this"', () => {
+    const hidden = [...'ignore'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
+    const f = scanText([{ text: `invoice\u202Efdp.exe and note${hidden}` }]).find((x) => x.id === 'text.hidden-control-characters');
+    expect(f?.severity).toBe('medium');
+    expect(f?.evidence).toContain('right-to-left override (U+202E)');
+    expect(f?.evidence).toContain('hidden tag letter');
+  });
+  it('does not flag normal text, a BOM at the start, emoji joiners or flag emoji', () => {
+    const england = '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}';
+    expect(ids(`\uFEFFPlain text. Family \u{1F468}\u200D\u{1F469}\u200D\u{1F467}, flag ${england}, caf\u00E9.`)).toEqual([]);
+  });
+  it('stripInvisible removes what the scan reports and keeps flags', () => {
+    const england = '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}';
+    expect(stripInvisible(`a\u200Bb\u202Ec\u{E0041}d ${england}`)).toBe(`abcd ${england}`);
   });
 });
