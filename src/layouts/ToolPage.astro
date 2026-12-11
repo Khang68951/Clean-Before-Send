@@ -6,7 +6,7 @@ import AdSlot from '../components/AdSlot.astro';
  */
 import Base from './Base.astro';
 import Hero from '../components/Hero.astro';
-import { AUTHOR_NAME, CONTENT_UPDATED, SITE_NAME, TOOL_PAGES, toolPage } from '../data/site';
+import { CONTENT_UPDATED, SITE_NAME, TOOL_PAGES, toolPage } from '../data/site';
 
 export interface Faq {
   q: string;
@@ -82,7 +82,7 @@ const jsonLd = [
 
       <AdSlot place="content" />
 
-      <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time> · Written by {AUTHOR_NAME}</p>
+      <p class="byline">Last updated <time datetime={CONTENT_UPDATED}>{new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time></p>
     </div>
 
     <aside class="columns-side" aria-labelledby="related-heading">

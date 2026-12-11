@@ -91,7 +91,6 @@ Thêm 1 phút kiểm tra bằng tay: mở site trên điện thoại, thả th�
 Gửi Claude:
 - Tên miền đã dùng.
 - Kết quả của `npm run verify:deploy`.
-- Tên thật + 2–3 câu tiểu sử (để thay `AUTHOR_NAME_TODO`). Có thể làm trước khi ra mắt.
 
 ## 9. Ra mắt (bạn tự đăng)
 
