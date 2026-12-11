@@ -56,11 +56,11 @@
 - Phase 4–5 — chờ người dùng deploy và đăng ký AdSense (xem dưới).
 
 ## Chờ người dùng
-2. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
-3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
-4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.
-5. **AdSense (sau khi site chạy):** làm theo `docs/adsense-settings.md`. Sau khi bật, gửi Claude lỗi CSP trong console (nếu có) và điểm PageSpeed mobile (phải ≥ 90).
-6. **WebMCP origin trial (tùy chọn):** đăng ký theo `docs/webmcp.md`, đặt `WEBMCP_ORIGIN_TRIAL_TOKEN` trên Cloudflare.
+1. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
+2. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
+3. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.
+4. **AdSense (sau khi site chạy):** làm theo `docs/adsense-settings.md`. Sau khi bật, gửi Claude lỗi CSP trong console (nếu có) và điểm PageSpeed mobile (phải ≥ 90).
+5. **WebMCP origin trial (tùy chọn):** đăng ký theo `docs/webmcp.md`, đặt `WEBMCP_ORIGIN_TRIAL_TOKEN` trên Cloudflare.
 
 ## Việc tiếp theo
 - Khi người dùng gửi tên miền + kết quả `verify:deploy`: sửa lỗi nếu có, thay `AUTHOR_NAME_TODO`.
