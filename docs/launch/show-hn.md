@@ -41,5 +41,5 @@ What I'd most like to hear: files where it misses something or flags something t
 
 ## Notes for you
 - Check before posting that every claim above is still true on the live site (e.g. that you have not added ads or analytics yet).
-- Source code: the GitHub repo is public. If you want to link it, add a line: `Source: https://github.com/Khang68951/Clean-Before-Send`. The repo has no license file yet, so do not call it "open source" unless you add one.
+- Do not link the source code. The site works on its own, and the author stays anonymous. If someone asks for the code, you can say it is a static site you can inspect in the browser (DevTools, Network tab).
 - Reply to every question in a plain, friendly way. If someone finds a bug, thank them and say when it will be fixed. Do not argue about votes.
