@@ -52,10 +52,10 @@
 
 ## Đang làm
 - **Đã deploy** (2026-12-10): `https://cleanbeforesend.com` trên Cloudflare Pages (project `clean-before-send`, tự deploy khi push `main`). `verify:deploy`: All checks passed (kể cả `www` → 301 về tên miền chính).
+- **Search Console + Bing** (2026-12-11): đã xác minh `cleanbeforesend.com` (loại Miền), gửi sitemap, Bing báo Success; đã yêu cầu lập chỉ mục trang chủ.
 - Phase 4–5 — chờ người dùng deploy và đăng ký AdSense (xem dưới).
 
 ## Chờ người dùng
-1. **Search Console + Bing** theo `docs/launch-checklist.md` mục 6–7: xác minh `cleanbeforesend.com`, gửi `sitemap.xml`.
 2. **Tên thật và tiểu sử ngắn** cho trang About, dòng "Written by" (`AUTHOR_NAME_TODO` trong `src/data/site.ts`) và chỗ trống trong bài ra mắt.
 3. **Tự đăng bài ra mắt** trong `docs/launch/` (đọc `docs/launch/README.md` trước; đọc luật từng subreddit).
 4. **Sau khi ra mắt:** kiểm tra lượng tìm kiếm của 6 cụm từ trong Google Search Console. Gộp trang nào không có ai tìm.

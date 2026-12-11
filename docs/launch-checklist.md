@@ -70,7 +70,7 @@ Script chỉ đọc các trang công khai của site bạn. Nó kiểm tra:
 
 Thêm 1 phút kiểm tra bằng tay: mở site trên điện thoại, thả thử một file PDF, xem báo cáo hiện ra. Mở DevTools → tab *Network* trên máy tính, thả file: không có request nào mang nội dung file đi.
 
-## 6. Google Search Console
+## 6. Google Search Console ✅
 
 1. search.google.com/search-console → *Add property* → chọn **Domain** → nhập `cleanbeforesend.com`.
 2. Google đưa một bản ghi TXT. Nếu Google đề nghị tự xác minh qua Cloudflare thì đồng ý; không thì vào Cloudflare → *DNS* → *Add record* → loại `TXT`, tên `@`, nội dung là chuỗi Google đưa.
@@ -79,7 +79,7 @@ Thêm 1 phút kiểm tra bằng tay: mở site trên điện thoại, thả th�
 
 **Xong khi:** mục Sitemaps ghi *Success* và số trang phát hiện = 11.
 
-## 7. Bing Webmaster Tools
+## 7. Bing Webmaster Tools ✅
 
 1. bing.com/webmasters → đăng nhập → chọn **Import from Google Search Console** (nhanh nhất, tự lấy cả sitemap).
 2. Nếu không import được: thêm site thủ công, xác minh bằng bản ghi CNAME/TXT trong Cloudflare DNS, rồi gửi `https://cleanbeforesend.com/sitemap.xml`.
