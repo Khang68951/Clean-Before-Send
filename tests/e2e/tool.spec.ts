@@ -77,7 +77,7 @@ test('Word: comments and metadata are removed by the clean copy', async ({ page 
 
 test('Unsupported files get an honest message', async ({ page }) => {
   await openTool(page);
-  await check(page, { name: 'movie.mp4', mimeType: 'video/mp4', buffer: Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 1, 2, 0xff]) });
+  await check(page, { name: 'program.bin', mimeType: 'application/octet-stream', buffer: Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 2, 0xff]) });
   await expect(page.locator('[data-summary]')).toContainText('cannot check this kind of file');
   await expect(page.locator('[data-clean]')).toBeHidden();
 });
@@ -285,4 +285,85 @@ test('More than 20 files: the first 20 are checked and the user is told', async 
   await page.setInputFiles('[data-input]', files);
   await expect(page.locator('[data-file-list] .file-pick')).toHaveCount(20, { timeout: 60_000 });
   await expect(page.locator('[data-files-note]')).toContainText('Drop the other 1 in a second batch');
+});
+
+/** Load a video into a <video> element on a blank page and report whether the browser can play it. */
+async function plays(page: Page, buffer: Buffer): Promise<string> {
+  const blank = await page.context().newPage();
+  await blank.goto('about:blank');
+  const result = await blank.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const v = document.createElement('video');
+    v.muted = true;
+    v.preload = 'auto';
+    v.src = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+    return new Promise<string>((resolve) => {
+      v.onloadeddata = () => resolve(`${v.videoWidth}x${v.videoHeight}`);
+      v.onerror = () => resolve(`error ${v.error?.code ?? ''}`);
+      setTimeout(() => resolve('timeout'), 10_000);
+    });
+  }, buffer.toString('base64'));
+  await blank.close();
+  return result;
+}
+
+test('Video: location found without the exact spot; the clean copy has none and still plays', async ({ page }) => {
+  await openTool(page);
+  const original = await readFile(fixture('video-gps.mp4'));
+  expect(await plays(page, original)).toBe('64x48');
+  await check(page, fixture('video-gps.mp4'));
+  await expect(page.locator('.finding[data-id="video.gps"]')).toContainText('48.86, 2.29');
+  await expect(page.locator('[data-report]')).not.toContainText('48.8584');
+  await expect(page.locator('[data-format-choice]')).toBeHidden();
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('video-gps-clean.mp4');
+  expect(clean.buffer.length).toBe(original.length);
+  await expect(page.locator('[data-done] .verify .bad')).toHaveCount(0);
+  await expect(page.locator('[data-done]')).toContainText('The new check found nothing else');
+  expect(await plays(page, clean.buffer)).toBe('64x48');
+});
+
+test('Video: a GoPro GPS track is removed and the MOV name is kept', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('video-gopro.mp4'));
+  await expect(page.locator('.finding[data-id="video.gps-track"]')).toContainText('A GPS path saved in the video');
+  const clean = await cleanAndSave(page);
+  expect(clean.buffer.includes('GPS5')).toBe(false);
+  expect(await plays(page, clean.buffer)).toBe('64x48');
+
+  await page.click('[data-reset]');
+  await check(page, fixture('video-iphone.mov'));
+  await expect(page.locator('.finding[data-id="video.device"]')).toContainText('iPhone 15');
+  const mov = await cleanAndSave(page);
+  expect(mov.name).toBe('video-iphone-clean.mov');
+  expect(mov.buffer.includes('iPhone')).toBe(false);
+});
+
+test('Save as: a PDF can come back as an editable Word file, without the hidden text', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('pdf-fake-redaction.pdf'));
+  const choice = page.locator('[data-format]');
+  await expect(choice).toBeVisible();
+  await expect(choice.locator('option').first()).toHaveText('Same as your file (.pdf)');
+  await choice.selectOption('docx');
+  await expect(page.locator('[data-clean-note]')).toContainText('only the text you can see');
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('pdf-fake-redaction-clean.docx');
+  await expect(page.locator('[data-done] .verify .bad')).toHaveCount(0);
+
+  await page.click('[data-reset]');
+  await check(page, { name: clean.name, mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: clean.buffer });
+  await expect(page.locator('.finding')).toHaveCount(0);
+});
+
+test('Save as: a photo can be saved in another picture format, with no hidden details', async ({ page }) => {
+  await openTool(page);
+  await check(page, fixture('jpeg-gps.jpg'));
+  await page.locator('[data-format]').selectOption('png');
+  const clean = await cleanAndSave(page);
+  expect(clean.name).toBe('jpeg-gps-clean.png');
+  expect([...clean.buffer.subarray(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('PNG');
+  await page.click('[data-reset]');
+  await check(page, { name: clean.name, mimeType: 'image/png', buffer: clean.buffer });
+  await expect(page.locator('.finding')).toHaveCount(0);
 });

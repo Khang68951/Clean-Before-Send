@@ -6,9 +6,11 @@ import { analyzePdf, type PdfjsLike } from './pdf/analyze';
 import { analyzePptx } from './pptx/analyze';
 import { analyzeText } from './text/analyze';
 import { analyzeXlsx } from './xlsx/analyze';
+import { analyzeVideo } from './video/analyze';
+import { bytesSource } from './video/source';
 import type { Report } from './types';
 
-export type SupportedType = 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'image' | 'text';
+export type SupportedType = 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'image' | 'video' | 'text';
 
 export interface EngineDeps {
   pdfjs: PdfjsLike;
@@ -18,6 +20,7 @@ export interface EngineDeps {
 export async function detectType(bytes: Uint8Array): Promise<SupportedType | null> {
   const kind = sniffKind(bytes);
   if (kind === 'pdf') return 'pdf';
+  if (kind === 'video') return 'video';
   if (kind === 'jpeg' || kind === 'png' || kind === 'webp' || kind === 'heic') return 'image';
   if (kind === 'zip') {
     try {
@@ -33,7 +36,7 @@ export async function detectType(bytes: Uint8Array): Promise<SupportedType | nul
   return decodeText(bytes) !== null ? 'text' : null;
 }
 
-export const SUPPORTED_TEXT = 'PDF, Word, Excel, PowerPoint, pictures (JPEG, PNG, WebP, HEIC) and text files';
+export const SUPPORTED_TEXT = 'PDF, Word, Excel, PowerPoint, pictures (JPEG, PNG, WebP, HEIC), videos (MP4, MOV) and text files';
 
 export function unsupportedReport(fileName: string): Report {
   return {
@@ -60,6 +63,7 @@ export async function analyzeFile(bytes: Uint8Array, fileName: string, deps: Eng
     case 'xlsx': return analyzeXlsx(bytes, fileName);
     case 'pptx': return analyzePptx(bytes, fileName);
     case 'image': return analyzeImage(bytes, fileName);
+    case 'video': return analyzeVideo(bytesSource(bytes), fileName);
     case 'text': return analyzeText(decodeText(bytes) ?? '', fileName);
     default: return unsupportedReport(fileName);
   }

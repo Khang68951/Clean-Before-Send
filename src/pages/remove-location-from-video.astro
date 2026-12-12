@@ -1,0 +1,58 @@
+---
+import ToolPage from '../layouts/ToolPage.astro';
+
+const faq = [
+  {
+    q: 'Is my video uploaded?',
+    a: 'No. Your browser reads the video on your own device. Nothing is sent to us or anyone else. Even very large videos work, because we only read the small parts that hold the details.',
+  },
+  {
+    q: 'Does the clean copy lose quality?',
+    a: 'No. We do not save the video again. The picture and sound stay exactly the same, byte for byte. We only blank out the parts that hold location, camera and other details.',
+  },
+  {
+    q: 'Which videos can I check?',
+    a: 'MP4, MOV, M4V and 3GP files. That covers videos from iPhone, Android phones, GoPro and most cameras and editing apps.',
+  },
+  {
+    q: 'What does a GoPro or drone save?',
+    a: 'Many action cameras and drones save a separate data track next to the picture. It can hold a GPS path of where the camera went, second by second. The clean copy removes that track too.',
+  },
+  {
+    q: 'Can I stop my iPhone from adding the location?',
+    a: 'Yes, when you share. In Photos, select the video, tap Share, then Options, and turn off Location. This only changes the copy you share.',
+  },
+  {
+    q: 'What can a video give away that this tool cannot see?',
+    a: 'What is in the picture or sound: faces, voices, street signs, screens, a date stamp burned into the image. Only you can check those, so watch the video before you send it.',
+  },
+];
+---
+<ToolPage
+  slug="remove-location-from-video"
+  title="Remove GPS Location and Metadata from a Video (MP4, MOV)"
+  description="See if your video shows where it was filmed, then download a copy without GPS, camera and app details. Same quality. Free, and your video is never uploaded."
+  h1="Remove location and hidden details from a video"
+  lede="Phones and cameras can save the place a video was filmed inside the file. Check your MP4 or MOV video and download a copy without the location, at the same quality."
+  hint="MP4, MOV, M4V or 3GP video"
+  faq={faq}
+  related={['remove-location-from-photo', 'remove-pdf-metadata', 'scan-text-for-secrets', 'check-pdf-redaction']}
+>
+  <Fragment slot="why">
+    <p>A video file holds more than the picture and sound. Phones can save the GPS position where you started filming, the phone model and the date. Anyone who gets the original file can read them with free tools.</p>
+    <ul>
+      <li>When you share from an iPhone, the location goes with the video unless you turn it off under Options (<a href="https://support.apple.com/guide/iphone/iphf28f17237/ios">Apple iPhone User Guide</a>).</li>
+      <li>GoPro cameras save GPS and other sensor data as an extra track inside the MP4 file (<a href="https://github.com/gopro/gpmf-parser">GoPro's GPMF documentation</a>).</li>
+    </ul>
+  </Fragment>
+
+  <Fragment slot="steps">
+    <ol>
+      <li>Drop your video into the box above.</li>
+      <li>Look for <strong>The place where the video was filmed</strong> and <strong>A GPS path saved in the video</strong>. We show the position rounded to about 1 km, so this page does not repeat the exact spot.</li>
+      <li>Check the other details: names, text notes, camera model and editing details.</li>
+      <li>Click <strong>Download clean copy</strong>. You get the same video without these details.</li>
+      <li>Drop the clean copy in again to confirm, then watch it once before you share it.</li>
+    </ol>
+  </Fragment>
+</ToolPage>

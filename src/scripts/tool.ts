@@ -2,7 +2,7 @@ import type { Finding, Report, Severity } from '../engine/types';
 import { whereText } from '../engine/where';
 import { profileById } from '../engine/profiles';
 import { registerAgentTools } from './agent-tools';
-import type { CleanResult, RenderResult, WorkerRequest, WorkerResponse } from '../worker/protocol';
+import type { CleanResult, OutputFormat, RenderResult, WorkerRequest, WorkerResponse } from '../worker/protocol';
 
 /** Distributive Omit, so each request type keeps its own fields. */
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
@@ -17,6 +17,8 @@ interface Checked {
   name: string;
   report: Report | null;
   cleanable: boolean;
+  /** Other formats the clean copy can be saved as. */
+  formats: OutputFormat[];
   error?: string;
 }
 
@@ -68,6 +70,23 @@ const CLEAN_NOTES: Record<string, string> = {
   pptx: 'The clean copy removes speaker notes, comments and personal details. It does not delete hidden slides.',
   image: 'The clean copy removes location, camera and other hidden details. The picture itself does not change.',
   text: 'The clean copy only removes invisible characters. Delete passwords, keys and ID numbers yourself.',
+  video: 'The clean copy removes location, camera and other hidden details. The picture and sound do not change.',
+};
+
+const FORMAT_LABELS: Record<Exclude<OutputFormat, 'same'>, string> = {
+  docx: 'Word (.docx), text you can edit',
+  txt: 'Plain text (.txt)',
+  jpg: 'JPEG picture (.jpg)',
+  png: 'PNG picture (.png)',
+  webp: 'WebP picture (.webp)',
+};
+
+const FORMAT_NOTES: Record<Exclude<OutputFormat, 'same'>, string> = {
+  docx: 'The Word copy has only the text you can see on each page. Pictures, tables and layout are not kept. Hidden text is left out.',
+  txt: 'The text copy has only the text you can see on each page. Hidden text is left out.',
+  jpg: 'The new picture is drawn from what you see, so no hidden details come with it. Colors may change slightly.',
+  png: 'The new picture is drawn from what you see, so no hidden details come with it. The file may be much bigger.',
+  webp: 'The new picture is drawn from what you see, so no hidden details come with it. Colors may change slightly.',
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -82,8 +101,8 @@ function q<T extends HTMLElement>(root: HTMLElement, sel: string): T {
   return node;
 }
 
-function download(bytes: ArrayBuffer, fileName: string, mime: string): void {
-  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+function download(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
   const a = el('a', { href: url, download: fileName });
   document.body.append(a);
   a.click();
@@ -114,6 +133,8 @@ export function startTool(root: HTMLElement): void {
   const notChecked = q<HTMLElement>(root, '[data-not-checked]');
   const changesChoice = q<HTMLFieldSetElement>(root, '[data-changes-choice]');
   const cleanNote = q<HTMLElement>(root, '[data-clean-note]');
+  const formatChoice = q<HTMLElement>(root, '[data-format-choice]');
+  const formatSelect = q<HTMLSelectElement>(root, '[data-format]');
   const cleanBtn = q<HTMLButtonElement>(root, '[data-clean]');
   const reportBtn = q<HTMLButtonElement>(root, '[data-report-pdf]');
   const resetBtn = q<HTMLButtonElement>(root, '[data-reset]');
@@ -211,12 +232,12 @@ export function startTool(root: HTMLElement): void {
         setBusy(chosen.length > 1 ? `Checking file ${i + 1} of ${chosen.length}: ${file.name}…` : `Checking ${file.name}…`);
         const fileId = nextFileId++;
         try {
-          const bytes = await file.arrayBuffer();
-          const res = await request({ type: 'analyze', fileId, name: file.name, bytes, profile: profileSelect.value }, [bytes]);
+          // The File itself goes to the worker (no copy); big videos are read there piece by piece.
+          const res = await request({ type: 'analyze', fileId, name: file.name, file, profile: profileSelect.value });
           if (res.type !== 'report') throw new Error('Unexpected reply');
-          batch.push({ fileId, name: file.name, report: res.report, cleanable: res.cleanable });
+          batch.push({ fileId, name: file.name, report: res.report, cleanable: res.cleanable, formats: res.formats });
         } catch (err) {
-          batch.push({ fileId, name: file.name, report: null, cleanable: false, error: errorText(err) });
+          batch.push({ fileId, name: file.name, report: null, cleanable: false, formats: [], error: errorText(err) });
         }
       }
     } finally {
@@ -257,6 +278,7 @@ export function startTool(root: HTMLElement): void {
       showError(`${c.name}: ${c.error ?? 'Could not check this file.'}`);
       return;
     }
+    renderFormats(c);
     renderReport(c.report, moveFocus);
   }
 
@@ -304,14 +326,39 @@ export function startTool(root: HTMLElement): void {
 
     cleanBtn.hidden = !cleanable;
     reportBtn.hidden = r.fileType === 'unknown';
-    changesChoice.hidden = !r.findings.some((f) => f.id === 'docx.tracked-changes');
-    cleanNote.textContent = cleanable ? (CLEAN_NOTES[r.fileType] ?? '') : '';
-    cleanNote.hidden = !cleanNote.textContent;
+    showCleanNote();
 
     reportBox.hidden = false;
     if (moveFocus) reportBox.focus();
     live.textContent = summary.textContent;
   }
+
+  /** "Save the clean copy as": the file's own format first, then the others it can become. */
+  function renderFormats(c: Checked): void {
+    const ext = /\.([^.]+)$/.exec(c.name)?.[1]?.toLowerCase();
+    formatSelect.replaceChildren(
+      el('option', { value: 'same' }, ext ? `Same as your file (.${ext})` : 'Same as your file'),
+      ...c.formats.map((f) => el('option', { value: f }, FORMAT_LABELS[f as Exclude<OutputFormat, 'same'>])),
+    );
+    formatChoice.hidden = !c.cleanable || c.formats.length === 0;
+  }
+
+  function chosenFormat(): OutputFormat {
+    return formatChoice.hidden ? 'same' : (formatSelect.value as OutputFormat);
+  }
+
+  function showCleanNote(): void {
+    const format = chosenFormat();
+    cleanNote.textContent = !cleanable || !report ? '' : format === 'same' ? (CLEAN_NOTES[report.fileType] ?? '') : FORMAT_NOTES[format];
+    cleanNote.hidden = !cleanNote.textContent;
+    // Tracked changes only matter when the Word file stays a Word file.
+    changesChoice.hidden = !report?.findings.some((f) => f.id === 'docx.tracked-changes');
+  }
+
+  formatSelect.addEventListener('change', () => {
+    showCleanNote();
+    done.hidden = true;
+  });
 
   function renderFinding(f: Finding): HTMLLIElement {
     const tag = SEVERITY.find((s) => s.key === f.severity)?.tag ?? '';
@@ -381,7 +428,7 @@ export function startTool(root: HTMLElement): void {
     done.hidden = true;
     setBusy('Making a clean copy…');
     try {
-      const res = await request({ type: 'clean', fileId: selected.fileId, acceptTrackedChanges: accept }, [], (m) => {
+      const res = await request({ type: 'clean', fileId: selected.fileId, acceptTrackedChanges: accept, format: chosenFormat() }, [], (m) => {
         if (m.type === 'step') {
           setBusy(m.label);
           return;
@@ -391,7 +438,7 @@ export function startTool(root: HTMLElement): void {
         busyLabel.textContent = `Making a clean copy: page ${m.done} of ${m.total}`;
       });
       if (res.type !== 'cleaned') throw new Error('Unexpected reply');
-      download(res.result.bytes, res.result.fileName, res.result.mime);
+      download(res.result.blob, res.result.fileName);
       showCleanResult(res.result);
     } catch (err) {
       showError(errorText(err, 'Could not make a clean copy.'));
@@ -431,7 +478,7 @@ export function startTool(root: HTMLElement): void {
       const res = await request({ type: 'report-pdf', fileId: selected.fileId });
       if (res.type !== 'report-pdf') throw new Error('Unexpected reply');
       const base = report.fileName.replace(/\.[^.]+$/, '') || 'file';
-      download(res.bytes, `${base}-report.pdf`, 'application/pdf');
+      download(new Blob([res.bytes], { type: 'application/pdf' }), `${base}-report.pdf`);
     } catch (err) {
       showError(errorText(err, 'Could not make the report.'));
     } finally {

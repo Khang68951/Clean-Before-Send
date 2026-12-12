@@ -8,7 +8,8 @@ import { maskText, maskToken } from '../../src/engine/mask';
 
 const deps = { pdfjs: pdfjs as unknown as PdfjsLike };
 /** Bytes that are not text and not a known format. */
-const BINARY = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 1, 2, 0xff]);
+// An ELF program: binary, and not a kind of file we check.
+const BINARY = new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 2, 0xff]);
 const load = (n: string) => new Uint8Array(readFileSync(new URL(`../fixtures/${n}`, import.meta.url)));
 
 describe('detectType', () => {
@@ -25,6 +26,12 @@ describe('detectType', () => {
   it('reports unsupported files honestly', async () => {
     const r = await analyzeFile(BINARY, 'movie.mp4', deps);
     expect(r.findings[0]?.id).toBe('file.unsupported');
+    expect(r.notChecked).toEqual(['Everything inside the file']);
+  });
+  it('says so when a video is cut short', async () => {
+    const stub = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 1, 2, 0xff]);
+    const r = await analyzeFile(stub, 'movie.mp4', deps);
+    expect(r.findings[0]?.id).toBe('video.unreadable');
     expect(r.notChecked).toEqual(['Everything inside the file']);
   });
   it('a renamed PDF is still checked as PDF', async () => {

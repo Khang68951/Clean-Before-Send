@@ -17,6 +17,7 @@ import { imageFixtures } from './fixtures/images.mjs';
 import { pptxFixtures } from './fixtures/pptx.mjs';
 import { textFixtures } from './fixtures/text.mjs';
 import { xlsxFixtures } from './fixtures/xlsx.mjs';
+import { videoFixtures } from './fixtures/video.mjs';
 
 // ---------- PDF ----------
 
@@ -380,4 +381,5 @@ await xlsxFixtures();
 await pptxFixtures();
 await imageFixtures();
 await textFixtures();
+await videoFixtures();
 console.log('Fixtures written to tests/fixtures/');

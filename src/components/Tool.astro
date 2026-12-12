@@ -14,7 +14,7 @@ interface Props {
   /** Also offer a box to paste text into. */
   paste?: boolean;
 }
-const { hint = 'PDF, Word, Excel, PowerPoint, pictures or text files', profile = 'general', paste = false } = Astro.props;
+const { hint = 'PDF, Word, Excel, PowerPoint, pictures, videos or text files', profile = 'general', paste = false } = Astro.props;
 const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 ---
 <section class="tool" aria-label="File checker" data-tool data-state="idle">
@@ -73,6 +73,10 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
         <label><input type="radio" name="changes" value="keep" checked /> Keep and just warn (the changes stay in the file)</label>
         <label><input type="radio" name="changes" value="accept" /> Accept all and clean (deleted text is removed for good)</label>
       </fieldset>
+      <p class="format-choice" data-format-choice hidden>
+        <label for="clean-format">Save the clean copy as</label>
+        <select id="clean-format" data-format></select>
+      </p>
       <p class="clean-note" data-clean-note hidden></p>
       <div class="buttons">
         <button type="button" class="button button-go" data-clean>Download clean copy</button>
@@ -101,13 +105,14 @@ const selected = PROFILES.find((p) => p.id === profile) ?? PROFILES[0];
 
 <style>
   .profile-field { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin-block-end: 1.25rem; }
-  .profile-field label { font-weight: 700; }
-  .profile-field select {
+  .profile-field label, .format-choice label { font-weight: 700; }
+  .format-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin: 0 0 0.75rem; }
+  .profile-field select, .format-choice select {
     font: inherit; font-size: max(1rem, 1em); min-block-size: 48px; padding: 0.5rem 0.75rem;
     border: 1px solid #767676; border-radius: var(--radius); background: var(--paper); color: var(--ink);
     max-inline-size: 100%;
   }
-  .profile-field select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .profile-field select:focus-visible, .format-choice select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .profile-help { margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
   .profile-note { margin: 0.25rem 0 0; padding: 0.5rem 0.75rem; background: var(--surface); border-radius: var(--radius); }
 

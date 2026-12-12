@@ -7,7 +7,7 @@ import type { ProfileId } from '../engine/profiles';
 export const SITE_NAME = 'Clean Before Send';
 
 /** Date the page content was last checked by hand. */
-export const CONTENT_UPDATED = '2026-12-11';
+export const CONTENT_UPDATED = '2026-12-12';
 
 export interface ToolPageInfo {
   slug: string;
@@ -47,6 +47,12 @@ export const TOOL_PAGES: ToolPageInfo[] = [
     slug: 'remove-location-from-photo',
     name: 'Remove location from a photo',
     blurb: 'Remove GPS, camera and other details from pictures.',
+    profile: 'public',
+  },
+  {
+    slug: 'remove-location-from-video',
+    name: 'Remove location from a video',
+    blurb: 'Remove GPS, camera and app details from MP4 and MOV videos.',
     profile: 'public',
   },
   {

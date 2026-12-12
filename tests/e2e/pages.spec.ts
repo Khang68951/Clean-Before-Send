@@ -6,6 +6,7 @@ const TOOL_PAGES: [slug: string, profile: string][] = [
   ['remove-tracked-changes-and-comments', 'legal'],
   ['find-hidden-sheets-excel', 'finance'],
   ['remove-location-from-photo', 'public'],
+  ['remove-location-from-video', 'public'],
   ['scan-text-for-secrets', 'ai'],
 ];
 const INFO_PAGES = ['how-it-works', 'about', 'privacy', 'terms'];

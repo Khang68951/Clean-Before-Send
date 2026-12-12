@@ -51,6 +51,7 @@
 - **Đổi tên** (2026-12-10): Clean Before Send, `cleanbeforesend.com`, repo `Khang68951/Clean-Before-Send`.
 
 ## Đang làm
+- **Video + chọn định dạng** (2026-12-12): kiểm tra và làm sạch video MP4/MOV (vị trí, track GPS của GoPro/drone, máy, tên, ghi chú, XMP, ngày; đọc từng phần nên video lớn vẫn chạy); "Save the clean copy as": PDF → Word/TXT (chỉ chữ nhìn thấy), ảnh JPEG/PNG/WebP. Trang mới `/remove-location-from-video`. 242 unit + 61 Playwright test, Lighthouse đạt trên 13 trang.
 - **Thêm tính năng** (2026-12-11): IBAN, ký tự ẩn (+ bản sạch file chữ), tự kiểm tra lại bản sạch, nhiều file một lần (tối đa 20). 212 unit + 55 Playwright test, Lighthouse 100.
 - **Đã deploy** (2026-12-10): `https://cleanbeforesend.com` trên Cloudflare Pages (project `clean-before-send`, tự deploy khi push `main`). `verify:deploy`: All checks passed (kể cả `www` → 301 về tên miền chính).
 - **Search Console + Bing** (2026-12-11): đã xác minh `cleanbeforesend.com` (loại Miền), gửi sitemap, Bing báo Success; đã yêu cầu lập chỉ mục trang chủ.

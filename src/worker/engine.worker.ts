@@ -7,7 +7,7 @@
  */
 import * as pdfjs from 'pdfjs-dist';
 import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
-import { analyzeFile, detectType } from '../engine';
+import { analyzeFile, detectType, type SupportedType } from '../engine';
 import { cleanDocx } from '../engine/docx/clean';
 import { readOrientation } from '../engine/image/analyze';
 import { cleanImage, imageExtension } from '../engine/image/clean';
@@ -15,7 +15,12 @@ import { MIME } from '../engine/ooxml';
 import { cleanPptx } from '../engine/pptx/clean';
 import { applyProfile } from '../engine/profiles';
 import { analyzeText } from '../engine/text/analyze';
-import { decodeText } from '../engine/detect';
+import { decodeText, isVideo } from '../engine/detect';
+import { buildTextDocx } from '../engine/docx/write';
+import { exportPdfText, pagesToText } from '../engine/pdf/text-export';
+import { analyzeVideo } from '../engine/video/analyze';
+import { planVideoClean } from '../engine/video/clean';
+import { blobSource } from '../engine/video/source';
 import { stripInvisible } from '../engine/text/scan';
 import { cleanXlsx } from '../engine/xlsx/clean';
 import { PDFJS_SAFE_PARAMS, type PdfjsLike } from '../engine/pdf/analyze';
@@ -24,7 +29,7 @@ import { transformBox, type Box, type Matrix } from '../engine/pdf/geometry';
 import { buildReportPdf } from '../engine/report/pdf-report';
 import type { Report } from '../engine/types';
 import { compareAfterClean } from '../engine/verify';
-import type { WorkerRequest, WorkerResponse } from './protocol';
+import type { OutputFormat, WorkerRequest, WorkerResponse } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -111,10 +116,15 @@ const lib = pdfjs as unknown as PdfjsLike;
 
 interface Entry {
   name: string;
-  bytes: Uint8Array;
+  file: Blob;
+  /** The whole file in memory. Null for videos, which are read piece by piece. */
+  bytes: Uint8Array | null;
+  type: SupportedType | null;
   base: Report;
   report: Report;
   cleanable: boolean;
+  /** Other formats the clean copy can be saved as. */
+  formats: OutputFormat[];
 }
 /** Files the user dropped, by the id the page gave them. Only in this worker's memory. */
 const files = new Map<number, Entry>();
@@ -127,6 +137,42 @@ function fileById(fileId: number): Entry {
 
 function post(msg: WorkerResponse, transfer: Transferable[] = []): void {
   self.postMessage(msg, transfer);
+}
+
+function bytesOf(entry: Entry): Uint8Array {
+  if (!entry.bytes) throw new Error('This file is not loaded in memory.');
+  return entry.bytes;
+}
+
+const IMAGE_MIME: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const VIDEO_EXT = /^(mp4|mov|m4v|3gp|3g2|qt)$/i;
+
+function formatsFor(type: SupportedType | null, bytes: Uint8Array | null): OutputFormat[] {
+  if (type === 'pdf') return ['docx', 'txt'];
+  if (type === 'image' && bytes) {
+    const own = imageExtension(bytes)?.ext;
+    return own ? (['jpg', 'png', 'webp'] as const).filter((f) => f !== own) : [];
+  }
+  return [];
+}
+
+/** Draw the picture and save it in another format. Drawing keeps only the pixels: no metadata at all. */
+async function convertImage(bytes: Uint8Array, format: 'jpg' | 'png' | 'webp'): Promise<Uint8Array> {
+  const mime = IMAGE_MIME[format] ?? 'image/png';
+  const bitmap = await createImageBitmap(new Blob([bytes.slice()]), { imageOrientation: 'from-image' });
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas is not available');
+  if (format === 'jpg') {
+    // JPEG has no transparency: put see-through areas on white, not black.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const blob = await canvas.convertToBlob({ type: mime, quality: 0.92 });
+  if (blob.type !== mime) throw new Error(`This browser cannot save ${format.toUpperCase()} pictures. Choose another format.`);
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 function toArrayBuffer(u8: Uint8Array): ArrayBuffer {
@@ -208,6 +254,54 @@ async function cleanPdf(id: number, bytes: Uint8Array): Promise<Uint8Array> {
   }
 }
 
+/** Clean copy of a file held in memory, in the same format or a converted one. */
+async function cleanInMemory(
+  id: number,
+  current: Entry,
+  format: OutputFormat,
+  acceptTrackedChanges: boolean,
+): Promise<{ out: Uint8Array; fileName: string; mime: string }> {
+  const bytes = bytesOf(current);
+  const type = current.type;
+  if (type === 'pdf' && (format === 'docx' || format === 'txt')) {
+    // Only the text a reader can see on each page; hidden text is left out by the same rules as the checks.
+    const pages = await exportPdfText(lib, bytes, (done, total) => post({ type: 'progress', id, done, total }));
+    return format === 'docx'
+      ? { out: await buildTextDocx(pages), fileName: cleanName(current.name, 'docx'), mime: MIME.docx }
+      : { out: new TextEncoder().encode(pagesToText(pages)), fileName: cleanName(current.name, 'txt'), mime: 'text/plain;charset=utf-8' };
+  }
+  if (type === 'image' && (format === 'jpg' || format === 'png' || format === 'webp')) {
+    return { out: await convertImage(bytes, format), fileName: cleanName(current.name, format), mime: IMAGE_MIME[format] ?? 'image/png' };
+  }
+  if (type === 'pdf') return { out: await cleanPdf(id, bytes), fileName: cleanName(current.name, 'pdf'), mime: 'application/pdf' };
+  if (type === 'docx' || type === 'xlsx' || type === 'pptx') {
+    const out =
+      type === 'docx'
+        ? await cleanDocx(bytes, { acceptTrackedChanges })
+        : type === 'xlsx'
+          ? await cleanXlsx(bytes)
+          : await cleanPptx(bytes);
+    // Keep .docm/.xlsm/.pptm and templates: the file type inside does not change.
+    return { out, fileName: cleanName(current.name, type, KEEP_EXT[type]), mime: MIME[type] };
+  }
+  if (type === 'image') {
+    const kind = imageExtension(bytes);
+    return {
+      out: cleanImage(bytes, await readOrientation(bytes)),
+      fileName: cleanName(current.name, kind?.ext ?? 'jpg', /^(jpe?g|png|webp)$/i),
+      mime: kind?.mime ?? 'application/octet-stream',
+    };
+  }
+  if (type === 'text') {
+    return {
+      out: new TextEncoder().encode(stripInvisible(decodeText(bytes) ?? '')),
+      fileName: cleanName(current.name, 'txt', /^[A-Za-z0-9]{1,10}$/),
+      mime: 'text/plain;charset=utf-8',
+    };
+  }
+  throw new Error('We cannot make a clean copy of this kind of file. Remove the items in the report yourself, then check it again.');
+}
+
 async function handle(msg: WorkerRequest): Promise<void> {
   switch (msg.type) {
     case 'warmup': {
@@ -221,33 +315,42 @@ async function handle(msg: WorkerRequest): Promise<void> {
       return;
     }
     case 'analyze': {
-      const bytes = new Uint8Array(msg.bytes);
-      const base = await analyzeFile(bytes, msg.name, { pdfjs: lib });
-      const type = await detectType(bytes);
-      const cleanable =
-        type === 'pdf' || type === 'docx' || type === 'xlsx' || type === 'pptx' ||
-        (type === 'image' && imageExtension(bytes) !== null) ||
-        (type === 'text' && base.findings.some((f) => f.fixable));
-      const report = applyProfile(base, msg.profile);
-      files.set(msg.fileId, { name: msg.name, bytes, base, report, cleanable });
-      post({ type: 'report', id: msg.id, report, cleanable });
+      const head = new Uint8Array(await msg.file.slice(0, 64).arrayBuffer());
+      let entry: Entry;
+      if (isVideo(head)) {
+        const base = await analyzeVideo(blobSource(msg.file), msg.name);
+        const cleanable = !base.findings.some((f) => f.id === 'video.unreadable');
+        entry = { name: msg.name, file: msg.file, bytes: null, type: 'video', base, report: base, cleanable, formats: [] };
+      } else {
+        const bytes = new Uint8Array(await msg.file.arrayBuffer());
+        const base = await analyzeFile(bytes, msg.name, { pdfjs: lib });
+        const type = await detectType(bytes);
+        const cleanable =
+          type === 'pdf' || type === 'docx' || type === 'xlsx' || type === 'pptx' ||
+          (type === 'image' && imageExtension(bytes) !== null) ||
+          (type === 'text' && base.findings.some((f) => f.fixable));
+        entry = { name: msg.name, file: msg.file, bytes, type, base, report: base, cleanable, formats: cleanable ? formatsFor(type, bytes) : [] };
+      }
+      entry.report = applyProfile(entry.base, msg.profile);
+      files.set(msg.fileId, entry);
+      post({ type: 'report', id: msg.id, report: entry.report, cleanable: entry.cleanable, formats: entry.formats });
       return;
     }
     case 'scan-text': {
       // For AI agents (WebMCP): checks text without touching the files the user is looking at.
       const report = applyProfile(analyzeText(msg.text, 'text.txt'), msg.profile);
-      post({ type: 'report', id: msg.id, report, cleanable: false });
+      post({ type: 'report', id: msg.id, report, cleanable: false, formats: [] });
       return;
     }
     case 'profile': {
       const current = fileById(msg.fileId);
       current.report = applyProfile(current.base, msg.profile);
-      post({ type: 'report', id: msg.id, report: current.report, cleanable: current.cleanable });
+      post({ type: 'report', id: msg.id, report: current.report, cleanable: current.cleanable, formats: current.formats });
       return;
     }
     case 'render': {
       const current = fileById(msg.fileId);
-      const { task, doc } = await openPdf(current.bytes);
+      const { task, doc } = await openPdf(bytesOf(current));
       try {
         const page = await doc.getPage(msg.page);
         const base = page.getViewport({ scale: 1 });
@@ -263,42 +366,28 @@ async function handle(msg: WorkerRequest): Promise<void> {
     }
     case 'clean': {
       const current = fileById(msg.fileId);
-      const type = await detectType(current.bytes);
-      let out: Uint8Array;
+      const format = msg.format;
+      if (format !== 'same' && !current.formats.includes(format)) throw new Error('This file cannot be saved in that format.');
+      let blob: Blob;
       let fileName: string;
-      let mime: string;
-      if (type === 'pdf') {
-        out = await cleanPdf(msg.id, current.bytes);
-        fileName = cleanName(current.name, 'pdf');
-        mime = 'application/pdf';
-      } else if (type === 'docx' || type === 'xlsx' || type === 'pptx') {
-        out =
-          type === 'docx'
-            ? await cleanDocx(current.bytes, { acceptTrackedChanges: msg.acceptTrackedChanges })
-            : type === 'xlsx'
-              ? await cleanXlsx(current.bytes)
-              : await cleanPptx(current.bytes);
-        // Keep .docm/.xlsm/.pptm and templates: the file type inside does not change.
-        fileName = cleanName(current.name, type, KEEP_EXT[type]);
-        mime = MIME[type];
-      } else if (type === 'image') {
-        out = cleanImage(current.bytes, await readOrientation(current.bytes));
-        const kind = imageExtension(current.bytes);
-        fileName = cleanName(current.name, kind?.ext ?? 'jpg', /^(jpe?g|png|webp)$/i);
-        mime = kind?.mime ?? 'application/octet-stream';
-      } else if (type === 'text') {
-        out = new TextEncoder().encode(stripInvisible(decodeText(current.bytes) ?? ''));
-        fileName = cleanName(current.name, 'txt', /^[A-Za-z0-9]{1,10}$/);
-        mime = 'text/plain;charset=utf-8';
+      if (current.type === 'video') {
+        const pieces = await planVideoClean(blobSource(current.file));
+        fileName = cleanName(current.name, 'mp4', VIDEO_EXT);
+        const mime = /\.(mov|qt)$/i.test(fileName) ? 'video/quicktime' : 'video/mp4';
+        blob = new Blob(pieces.map((p) => (p instanceof Uint8Array ? (p as Uint8Array<ArrayBuffer>) : current.file.slice(p[0], p[1]))), { type: mime });
       } else {
-        throw new Error('We cannot make a clean copy of this kind of file. Remove the items in the report yourself, then check it again.');
+        const made = await cleanInMemory(msg.id, current, format, msg.acceptTrackedChanges);
+        fileName = made.fileName;
+        blob = new Blob([made.out as Uint8Array<ArrayBuffer>], { type: made.mime });
       }
       // Check the clean copy with the same rules, so the user sees what was really removed.
       post({ type: 'step', id: msg.id, label: 'Checking the clean copy again…' });
-      const after = await analyzeFile(out.slice(), fileName, { pdfjs: lib });
+      const after =
+        current.type === 'video'
+          ? await analyzeVideo(blobSource(blob), fileName)
+          : await analyzeFile(new Uint8Array(await blob.arrayBuffer()), fileName, { pdfjs: lib });
       const check = compareAfterClean(current.base, after, msg.acceptTrackedChanges);
-      const buf = toArrayBuffer(out);
-      post({ type: 'cleaned', id: msg.id, result: { bytes: buf, fileName, mime, check } }, [buf]);
+      post({ type: 'cleaned', id: msg.id, result: { blob, fileName, mime: blob.type, check } });
       return;
     }
     case 'report-pdf': {

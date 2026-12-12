@@ -38,7 +38,11 @@ import Base from '../layouts/Base.astro';
     <ul>
       <li><strong>PDF:</strong> we draw each page as a picture and put the pictures in a new PDF. It is like printing the file and scanning it. Hidden text, comments, attachments, metadata and old versions do not survive. The downside: you cannot select or search the text.</li>
       <li><strong>Word:</strong> we remove comments, author and company names, and other personal details. We never accept tracked changes unless you choose "Accept all and clean".</li>
+      <li><strong>Photos:</strong> we copy the image data as it is and leave out location, camera and other details. The picture does not change.</li>
+      <li><strong>Videos:</strong> we blank out the parts of the file that hold location, camera, app and date details, and any GPS data track. Nothing else moves, so the picture and sound stay exactly the same. Your browser reads only those small parts, so large videos work too.</li>
+      <li><strong>Another format:</strong> under "Save the clean copy as" you can turn a PDF into a Word or text file you can edit, or a photo into JPEG, PNG or WebP. A Word or text copy has only the text you can see on each page; text hidden under boxes, white, tiny or off the page is left out. Pictures, tables and layout are not kept.</li>
     </ul>
+    <p>After every clean copy, we check the copy again with the same rules and tell you what is really gone.</p>
 
     <h2>If you use an AI assistant in your browser</h2>
     <p>Some browsers let an AI assistant use tools that a page offers (a standard called WebMCP, being tested in Chrome). This page offers three:</p>

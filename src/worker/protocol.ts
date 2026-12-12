@@ -6,17 +6,24 @@ export type WorkerRequest =
   | { type: 'warmup' }
   /** Drop every file this worker holds (a new batch is starting). */
   | { type: 'forget' }
-  /** fileId: chosen by the page; later requests name the file they are about. */
-  | { type: 'analyze'; id: number; fileId: number; name: string; bytes: ArrayBuffer; profile: string }
+  /**
+   * fileId: chosen by the page; later requests name the file they are about.
+   * The File is passed by reference: videos are read piece by piece, never all at once.
+   */
+  | { type: 'analyze'; id: number; fileId: number; name: string; file: Blob; profile: string }
   | { type: 'profile'; id: number; fileId: number; profile: string }
   /** Checks text given by an AI agent; does not replace the file the user is checking. */
   | { type: 'scan-text'; id: number; text: string; profile: string }
   | { type: 'render'; id: number; fileId: number; page: number; boxes: [number, number, number, number][]; maxWidth: number }
-  | { type: 'clean'; id: number; fileId: number; acceptTrackedChanges: boolean }
+  /** format: 'same', or one of the formats the report reply listed. */
+  | { type: 'clean'; id: number; fileId: number; acceptTrackedChanges: boolean; format: OutputFormat }
   | { type: 'report-pdf'; id: number; fileId: number };
 
+/** Other formats a clean copy can be saved as. */
+export type OutputFormat = 'same' | 'docx' | 'txt' | 'jpg' | 'png' | 'webp';
+
 export interface CleanResult {
-  bytes: ArrayBuffer;
+  blob: Blob;
   fileName: string;
   mime: string;
   /** The clean copy, checked again with the same rules. */
@@ -33,7 +40,7 @@ export interface RenderResult {
 
 export type WorkerResponse =
   | { type: 'ready' }
-  | { type: 'report'; id: number; report: Report; cleanable: boolean }
+  | { type: 'report'; id: number; report: Report; cleanable: boolean; formats: OutputFormat[] }
   | { type: 'rendered'; id: number; result: RenderResult }
   | { type: 'progress'; id: number; done: number; total: number }
   /** A new step started (for example checking the clean copy again). */
